@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+db.sqlite3
+*.sqlite3
+.env
+.pytest_cache/
+.ruff_cache/
+coverage.xml
+htmlcov/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+.npm-cache/
+npm-cache/
+.cache/
+
+# Local tooling (e.g. downloaded Node for frontend verification)
+.tools/
+
+# Docker / IDE / OS
+.DS_Store
+.idea/
+.vscode/

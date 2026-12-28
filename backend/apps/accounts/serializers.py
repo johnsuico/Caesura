@@ -1,0 +1,85 @@
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+User = get_user_model()
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField(read_only=True)
+    role = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "full_name",
+            "phone",
+            "role",
+            "school",
+            "is_active",
+            "date_joined",
+        ]
+        read_only_fields = ["id", "school", "is_active", "date_joined"]
+
+    def get_full_name(self, obj):
+        return obj.get_full_name()
+
+    def get_role(self, obj):
+        return obj.get_role_display()
+
+
+class RegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(
+        write_only=True, min_length=8, style={"input_type": "password"}
+    )
+    role = serializers.ChoiceField(choices=User.Role.values)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "phone",
+            "password",
+            "role",
+            "school",
+        ]
+
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
+
+
+class CaeTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """Standard JWT pair, with identity claims embedded in the token itself.
+
+    The claims are also echoed in the response body (``role``,
+    ``school_id``, ``full_name``) so SPA clients don't have to decode the
+    JWT to know who signed in — see ``frontend/src/app/core/api.service.ts``
+    ``TokenResponse``.
+    """
+
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        token["role"] = user.role
+        token["school_id"] = user.school_id
+        token["full_name"] = user.get_full_name()
+        return token
+
+    def validate(self, attrs):
+        # Echo the identity claims in the response body as well. The base
+        # TokenViewBase.post returns serializer.validated_data (not
+        # .data), so this is the only hook that shapes the response.
+        data = super().validate(attrs)
+        data["role"] = self.user.role
+        data["school_id"] = self.user.school_id
+        data["full_name"] = self.user.get_full_name()
+        return data
