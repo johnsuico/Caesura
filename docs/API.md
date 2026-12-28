@@ -1,4 +1,4 @@
-# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–4)
+# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–5)
 
 Base URL: `http://localhost:8000` locally, or the `backend` service in Docker Compose.
 Auth: JWT bearer token from `POST /api/auth/token/`. All endpoints except
@@ -63,6 +63,27 @@ Attendance read scoping: students see only their own records; parents see
 only records for students linked via `StudentGuardian`. Directors and
 assistants see all.
 
+## Announcements (Phase 1B Slice 5)
+
+In-app feed only (email deferred). `Announcement` has one
+`audience_type` + optional `audience_target` pair: `all` (everyone), `grade`
+(target is a grade number, `9`–`12`), `section` (target is a
+`Student.section` value), or `ensemble` (target is a real `ensemble` FK).
+Visibility is computed per request — staff see everything including
+scheduled (`published_at` in the future) and expired posts; parents and
+students see only posts matching one of their students (via
+`visible_student_ids`, see D17) that are currently live. Ordering is
+pinned first, then newest. `author` is stamped from the request and
+`audience_label` is a read-only human summary.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET/POST | `/api/announcements/` | Read: any authenticated user (audience-filtered). Write: director/assistant | Filters: `school`, `audience_type`, `is_pinned`, `author`. Search: title, body. Invalid audience/target pairs, cross-school ensembles, and `expires_at` before `published_at` are rejected (400). |
+
+The demo seed includes 6 announcements — pinned all-students and
+ensemble posts, grade 12 and Brass section posts, a live
+published/expires window, and one expired archive post.
+
 ## Music Library (Phase 1B Slice 4)
 
 Cataloging only — PDF attachments are deferred. `MusicSelection` (title,
@@ -113,5 +134,5 @@ Demo credentials after `python manage.py seed_demo` (all password `caesura-demo`
 `<username>@demo.caesura`). The demo seed includes 32 equipment items,
 13 checkouts (4 overdue), 3 repair tickets, 6 ensembles, 7 sections,
 51 per-year memberships, 7 events, 72 attendance records, 6 music
-selections, and 3 setlists. The demo parent is linked to Sam Student and
+selections, 3 setlists, and 6 announcements. The demo parent is linked to Sam Student and
 Maya Rivera, so parent sign-in shows only their students and checkouts.

@@ -2,7 +2,7 @@
 
 **Open source marching band management.** One place for students, rehearsals, games, instruments, uniforms, music, fees, and announcements — built for marching season, with your data always exportable and self-hostable.
 
-> Status: **Phase 1B Slice 4 — Music library** on top of Slices 1–3 (students/ensembles, events & attendance, fees). Selections, parts, and setlists assigned to events; cataloging only, PDF attachments deferred. See [`SPEC.md`](SPEC.md) for the full product spec.
+> Status: **Phase 1B Slice 5 — Announcements** on top of Slices 1–4 (students/ensembles, events & attendance, fees, music library). In-app feed with audience filters (all/grade/section/ensemble), pinning, and scheduled/expired windows; email deferred. See [`SPEC.md`](SPEC.md) for the full product spec.
 
 ## Quick start (Docker)
 
@@ -53,15 +53,15 @@ npm start    # http://localhost:4200, /api proxied to the backend
 ## Tests
 
 ```bash
-cd backend && python manage.py test   # 65 tests covering auth, schools, students, ensembles, events, fees, inventory, music
+cd backend && python manage.py test   # 75 tests covering auth, schools, students, ensembles, events, fees, inventory, music, announcements
 ```
 
 ## Project layout
 
 ```
 backend/     Django 5 + DRF (API-first), PostgreSQL in Docker, SQLite locally
-  apps/     accounts, schools, students, inventory, ensembles, events, fees, music | announcements (placeholder)
-frontend/    Angular 19 (standalone + signals) + Tailwind CSS (login, inventory checkout, students & ensembles, events & attendance, fees, music library screens)
+  apps/     accounts, schools, students, inventory, ensembles, events, fees, music, announcements
+frontend/    Angular 19 (standalone + signals) + Tailwind CSS (login, inventory checkout, students & ensembles, events & attendance, fees, music library, announcements screens)
 scripts/     One-command demo reset (PowerShell + bash)
 docs/        DECISIONS.md, API.md
 ```

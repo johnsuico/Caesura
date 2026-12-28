@@ -25,6 +25,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.announcements.models import Announcement
 from apps.ensembles.models import Ensemble, Section, StudentEnsemble
 from apps.events.models import AttendanceRecord, Event
 from apps.fees.models import FeeCategory, Payment, StudentFee
@@ -180,6 +181,7 @@ class Command(BaseCommand):
 
         self._seed_events(school, school_year, students_by_name, users["director"])
         self._seed_music(school)
+        self._seed_announcements(school, users["director"])
         self._seed_fees(school, school_year, students_by_name, users["director"])
         self._seed_inventory(school, users["director"])
 
@@ -195,6 +197,7 @@ class Command(BaseCommand):
                 f"{AttendanceRecord.objects.filter(event__school=school).count()} attendance records, "
                 f"{MusicSelection.objects.filter(school=school).count()} music selections, "
                 f"{Setlist.objects.filter(school=school).count()} setlists, "
+                f"{Announcement.objects.filter(school=school).count()} announcements, "
                 f"{StudentFee.objects.filter(student__school=school).count()} student fees, "
                 f"{Payment.objects.filter(student_fee__student__school=school).count()} payments. "
                 f"Password for all demo accounts: {DEMO_PASSWORD}"
@@ -457,6 +460,67 @@ class Command(BaseCommand):
             f"  music: {MusicSelection.objects.filter(school=school).count()} selections, "
             f"{MusicPart.objects.filter(selection__school=school).count()} parts, "
             f"{Setlist.objects.filter(school=school).count()} setlists"
+        )
+
+    def _seed_announcements(self, school, director):
+        """Announcement feed examples, one per audience type.
+        Keyed on (school, title) so re-runs stay idempotent. Dates are
+        relative to now so scheduled/expired examples keep working."""
+        now = timezone.now()
+        marching = Ensemble.objects.filter(school=school, name="Marching Band").first()
+        # title, body, audience_type, audience_target, ensemble, pinned, published_at, expires_at
+        defs = [
+            (
+                "Welcome to Marching Season",
+                "Practice starts Monday at 6:30 AM. Bring water and sunscreen; uniforms will be fitted at the first rehearsal.",
+                Announcement.Audience.ALL, "", None, True, None, None,
+            ),
+            (
+                "Game Day: Friday vs. East High",
+                "Call time is 5:00 PM at the stadium gate. Wear full uniform and bring your instrument. No late arrivals.",
+                Announcement.Audience.ENSEMBLE, "", marching, True, None,
+                now + timedelta(days=4),
+            ),
+            (
+                "Senior Section: Regional Competition Reminder",
+                "Seniors, please check in at the front gate by 8:00 AM on game day for the Regional Marching Competition.",
+                Announcement.Audience.GRADE, "12", None, False, None, None,
+            ),
+            (
+                "Brass: Extra Sectional Thursday",
+                "Brass sectional moves to 4:30 PM Thursday in the band room. Bring your mutes.",
+                Announcement.Audience.SECTION, "Brass", None, False, None, None,
+            ),
+            (
+                "State Qualifier Travel Form Due",
+                "Travel forms for the State Qualifier are due Friday. Turn them in to the director's office.",
+                Announcement.Audience.ALL, "", None, False,
+                now - timedelta(days=1), now + timedelta(days=6),
+            ),
+            (
+                "Last Season Recap (archive)",
+                "A look back at last season's highlights - kept for the archive.",
+                Announcement.Audience.ALL, "", None, False,
+                now - timedelta(days=60), now - timedelta(days=30),
+            ),
+        ]
+        for title, body, audience, target, ensemble, pinned, published, expires in defs:
+            Announcement.objects.update_or_create(
+                school=school,
+                title=title,
+                defaults={
+                    "author": director,
+                    "body": body,
+                    "audience_type": audience,
+                    "audience_target": target,
+                    "ensemble": ensemble,
+                    "is_pinned": pinned,
+                    "published_at": published,
+                    "expires_at": expires,
+                },
+            )
+        self.stdout.write(
+            f"  announcements: {Announcement.objects.filter(school=school).count()} announcements"
         )
 
     def _seed_fees(self, school, school_year, students_by_name, director):
