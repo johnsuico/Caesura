@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.accounts.permissions import IsDirectorOrAssistant
+from apps.accounts.scoping import visible_student_ids
 
 from .models import Checkout, EquipmentItem, RepairTicket
 from .serializers import (
@@ -94,17 +95,11 @@ class CheckoutViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
-        user = self.request.user
-        if user.is_authenticated and user.role == user.Role.STUDENT:
-            # Students only ever see their own checkouts (cf. students view).
-            if hasattr(user, "student_profile"):
-                qs = qs.filter(checked_out_to=user.student_profile)
-            else:
-                qs = qs.none()
-        elif user.is_authenticated and user.role == user.Role.PARENT:
-            # No guardian->student link exists yet (Phase 1B), so parents
-            # cannot be scoped to a child; they see no checkouts for now.
-            qs = qs.none()
+        # Students see only their own checkouts; parents see only checkouts
+        # for students linked via StudentGuardian (D13/D17).
+        allowed = visible_student_ids(self.request.user)
+        if allowed is not None:
+            qs = qs.filter(checked_out_to_id__in=allowed)
         for param in ("equipment_item", "checked_out_to", "school"):
             value = self.request.query_params.get(param)
             if value:

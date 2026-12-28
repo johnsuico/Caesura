@@ -2,11 +2,17 @@ import { Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
 import { LoginComponent } from './pages/login/login.component';
 import { InventoryComponent } from './pages/inventory/inventory.component';
+import { StudentsComponent } from './pages/students/students.component';
+import { EventsComponent } from './pages/events/events.component';
+import { FeesComponent } from './pages/fees/fees.component';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent, title: 'Caesura' },
   { path: 'login', component: LoginComponent, title: 'Sign in — Caesura' },
   { path: 'inventory', component: InventoryComponent, title: 'Inventory — Caesura', canActivate: [authGuard] },
+  { path: 'students', component: StudentsComponent, title: 'Students & Ensembles — Caesura', canActivate: [authGuard] },
+  { path: 'events', component: EventsComponent, title: 'Events & Attendance \u2014 Caesura', canActivate: [authGuard] },
+  { path: 'fees', component: FeesComponent, title: 'Fees \u2014 Caesura', canActivate: [authGuard] },
   { path: '**', redirectTo: '' },
 ];

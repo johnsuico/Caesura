@@ -24,3 +24,23 @@
 | D13 | Checkout reads are scoped by role: students see only their own checkouts; parents see none until a guardian→student link exists (Phase 1B) | Mirrors the Phase 0 student-only `/api/students/` precedent. Exposing all checkouts to parents would leak other students' data. |
 | D14 | Frontend auth is an `HttpInterceptorFn` (Bearer + one silent refresh-and-retry on 401) plus a functional `authGuard`; the login screen is the first route calling `ApiService.login()` | The Phase 0 `login()` was dead code; the interceptor keeps every service auth-free and survives token expiry without per-component handling. |
 | D15 | The inventory screen loads all pages client-side (following DRF `next` links, rewritten to relative URLs for the dev proxy) and filters in the browser | Demo-scale data (32 items) makes server-filter plumbing unnecessary for the first slice; absolute `next` URLs would bypass the ng-serve proxy and fail CORS. |
+
+## Phase 1B Slice 1 — Students & ensembles
+
+| # | Decision | Why |
+|---|----------|-----|
+| D16 | `StudentEnsemble` membership is keyed by `(student, ensemble, school_year)` (unique constraint), with a per-year `section`; `Student.section` remains only a current snapshot for fast filters | Starting a new school year adds rows and never overwrites history (SPEC §8); a plain many-to-many could not represent who was where last year. |
+| D17 | Guardians are a many-to-many through `StudentGuardian` (free-text contact or optional linked parent `User`); one shared `apps.accounts.scoping.visible_student_ids()` helper scopes every student-scoped endpoint (students, guardians, memberships, checkouts) | Completes D13: parents now see their own children's data instead of nothing. One helper keeps scoping identical across apps instead of re-implementing it per viewset. Only one primary guardian per student; a linked user must have role `parent`. |
+
+## Phase 1B Slice 2 — Events & attendance
+
+| # | Decision | Why |
+|---|----------|-----|
+| D18 | `AttendanceRecord` is a fact table — one row per `(event, student)` (unique constraint), with `recorded_by` stamped from the caller — and season summaries are **aggregated on demand** (`GET /api/attendance/summary/?school_year=...`) instead of stored counters. Section summaries use the `Student.section` snapshot; ensemble summaries filter through `StudentEnsemble` membership for that school year | Same no-stored-status principle as D10/D11: a corrected mark or a new school year never needs a recompute job, and `school_year` is required so prior-year rows are excluded by construction. |
+| D19 | Attendance is marked through a bulk-upsert endpoint (`POST /api/attendance/mark/`) that takes a whole roster's marks in one request, while the event schedule is readable by any authenticated user and writable only by staff | Marking a 100-student roster as N single creates is slow and error-prone in a noisy gym; upsert semantics make re-marking safe. The schedule is shared information (call times matter to parents/students), but creating/changing events is a staff job. |
+
+## Phase 1B Slice 3 — Fees
+
+| # | Decision | Why |
+|---|----------|-----|
+| D20 | `StudentFee` is an assessment; `Payment` is an append-only manual transaction log. `paid_amount`, `balance`, and Paid/Partial/Unpaid `status` are **derived** from payments on demand (`GET /api/student-fees/summary/?school_year=...` aggregates assessed and paid in separate queries so the payments join never multiplies assessed amounts), and `recorded_by` is stamped from the caller | Same no-stored-status principle as D10–D12: a corrected or backdated payment updates every balance immediately, with no recompute job or drifting total. No uniqueness constraint on (student, category, year) keeps legitimate repeat assessments possible. |

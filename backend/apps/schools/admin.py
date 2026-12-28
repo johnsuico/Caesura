@@ -13,3 +13,4 @@ class SchoolAdmin(admin.ModelAdmin):
 class SchoolYearAdmin(admin.ModelAdmin):
     list_display = ("school", "label", "is_current", "start_date", "end_date")
     list_filter = ("is_current", "school")
+    search_fields = ("school__name", "school__short_name")

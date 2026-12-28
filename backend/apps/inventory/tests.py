@@ -147,12 +147,29 @@ class InventoryAPITests(APITestCase):
         self.assertEqual(data["count"], 1)
         self.assertEqual(data["results"][0]["checked_out_to"], self.student.id)
 
-    def test_parent_sees_no_checkouts(self):
+    def test_parent_sees_no_checkouts_without_guardian_link(self):
         Checkout.objects.create(
             equipment_item=self.flute, checked_out_to=self.student, checked_out_by=self.director
         )
         self.client.force_authenticate(self.parent)
         self.assertEqual(self.client.get("/api/checkouts/").data["count"], 0)
+
+    def test_parent_sees_linked_child_checkouts_only(self):
+        from apps.students.models import StudentGuardian
+
+        StudentGuardian.objects.create(
+            student=self.student, user=self.parent, name="Pat Parent", is_primary=True
+        )
+        Checkout.objects.create(
+            equipment_item=self.flute, checked_out_to=self.student, checked_out_by=self.director
+        )
+        Checkout.objects.create(
+            equipment_item=self.shako, checked_out_to=self.other_student, checked_out_by=self.director
+        )
+        self.client.force_authenticate(self.parent)
+        data = self.client.get("/api/checkouts/").data
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["results"][0]["checked_out_to"], self.student.id)
 
     def test_return_closes_checkout_and_frees_item(self):
         self.client.force_authenticate(self.director)

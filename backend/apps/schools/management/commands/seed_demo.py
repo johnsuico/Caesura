@@ -11,18 +11,26 @@ Demo credentials (all password: caesura-demo):
 Phase 1A adds inventory: 32 category-agnostic EquipmentItems, open and
 returned Checkouts (dates are relative to ``timezone.now()`` so overdue
 items stay overdue), and RepairTickets. All synthetic.
+
+Phase 1B Slice 2 adds events (past and upcoming, dates relative to
+``timezone.now()``) with attendance marks, including one prior-year game
+to show that summaries are year-scoped.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
+from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.ensembles.models import Ensemble, Section, StudentEnsemble
+from apps.events.models import AttendanceRecord, Event
+from apps.fees.models import FeeCategory, Payment, StudentFee
 from apps.inventory.models import Checkout, EquipmentItem, RepairTicket
 from apps.schools.models import School, SchoolYear
-from apps.students.models import Student
+from apps.students.models import Student, StudentGuardian
 
 DEMO_PASSWORD = "caesura-demo"
 DEMO_EMAIL_DOMAIN = "@demo.caesura"
@@ -132,12 +140,19 @@ class Command(BaseCommand):
             self.stdout.write(f"  user {email} ({role}) {'created' if created else 'exists'}")
 
         student_user = users["student"]
-        for first, last, grade, instrument, section in DEMO_STUDENTS:
+        students_by_name = {}
+        for index, (first, last, grade, instrument, section) in enumerate(DEMO_STUDENTS):
+            today = timezone.localdate()
             defaults = {
                 "school": school,
                 "grade": grade,
                 "instrument": instrument,
                 "section": section,
+                "email": f"{first.lower()}.{last.lower()}@students.demo.caesura",
+                "phone": f"(555) 010-{1000 + index:04d}",
+                "date_of_birth": date(today.year - (14 + (grade - 9)), 1, 15),
+                "emergency_contact_name": "Pat Parent",
+                "emergency_contact_phone": "(555) 010-0199",
             }
             student, created = Student.objects.get_or_create(
                 first_name=first,
@@ -145,6 +160,7 @@ class Command(BaseCommand):
                 school=school,
                 defaults=defaults,
             )
+            students_by_name[(first, last)] = student
             if first == "Sam" and last == "Student" and student.user_id != student_user.id:
                 student.user = student_user
                 student.save()
@@ -152,6 +168,11 @@ class Command(BaseCommand):
                 f"  student {first} {last} (gr {grade}, {instrument}) {'created' if created else 'exists'}"
             )
 
+        self._seed_ensembles(school, school_year, students_by_name)
+        self._seed_guardians(users["parent"], students_by_name)
+
+        self._seed_events(school, school_year, students_by_name, users["director"])
+        self._seed_fees(school, school_year, students_by_name, users["director"])
         self._seed_inventory(school, users["director"])
 
         self.stdout.write(
@@ -161,9 +182,226 @@ class Command(BaseCommand):
                 f"{Student.objects.filter(school=school).count()} students, "
                 f"{EquipmentItem.objects.filter(school=school).count()} equipment items, "
                 f"{Checkout.objects.filter(equipment_item__school=school).count()} checkouts, "
-                f"{RepairTicket.objects.filter(equipment_item__school=school).count()} repair tickets. "
+                f"{RepairTicket.objects.filter(equipment_item__school=school).count()} repair tickets, "
+                f"{Event.objects.filter(school=school).count()} events, "
+                f"{AttendanceRecord.objects.filter(event__school=school).count()} attendance records, "
+                f"{StudentFee.objects.filter(student__school=school).count()} student fees, "
+                f"{Payment.objects.filter(student_fee__student__school=school).count()} payments. "
                 f"Password for all demo accounts: {DEMO_PASSWORD}"
             )
+        )
+
+    def _seed_ensembles(self, school, school_year, students_by_name):
+        section_names = [
+            "Woodwinds", "Brass", "Percussion", "Front Ensemble", "Colorguard", "Drumline", "Other",
+        ]
+        sections = {}
+        for name in section_names:
+            section, _ = Section.objects.get_or_create(school=school, name=name)
+            sections[name] = section
+        # (name, primary section name or None)
+        ensemble_defs = [
+            ("Marching Band", None),
+            ("Concert Band", None),
+            ("Jazz Band", None),
+            ("Colorguard", "Colorguard"),
+            ("Drumline", "Drumline"),
+            ("Front Ensemble", "Front Ensemble"),
+        ]
+        ensembles = {}
+        for name, primary in ensemble_defs:
+            ensemble, _ = Ensemble.objects.get_or_create(
+                school=school, name=name,
+                defaults={"section": sections[primary] if primary else None},
+            )
+            ensembles[name] = ensemble
+        # Prior school year: a separate SchoolYear row. Memberships are
+        # keyed by year, so seeding last year's rows must never overwrite
+        # this year's (SPEC 8 / DECISIONS D16).
+        prev_year, _ = SchoolYear.objects.get_or_create(
+            school=school, start_year=school_year.start_year - 1, defaults={"is_current": False}
+        )
+        for student in students_by_name.values():
+            section = sections.get(student.section)
+            StudentEnsemble.objects.get_or_create(
+                student=student, ensemble=ensembles["Marching Band"], school_year=school_year,
+                defaults={"section": section},
+            )
+            StudentEnsemble.objects.get_or_create(
+                student=student, ensemble=ensembles["Marching Band"], school_year=prev_year,
+                defaults={"section": section},
+            )
+            if student.grade >= 10:
+                StudentEnsemble.objects.get_or_create(
+                    student=student, ensemble=ensembles["Concert Band"], school_year=school_year
+                )
+        self.stdout.write(
+            f"  ensembles: {len(ensembles)} ensembles, {len(sections)} sections, "
+            f"{StudentEnsemble.objects.filter(ensemble__school=school).count()} memberships"
+        )
+
+    def _seed_guardians(self, parent_user, students_by_name):
+        # The demo parent account is linked to two children, so signing in
+        # as parent@demo.caesura shows only those students and their checkouts.
+        for key in (("Sam", "Student"), ("Maya", "Rivera")):
+            student = students_by_name.get(key)
+            if student is None:
+                continue
+            StudentGuardian.objects.get_or_create(
+                student=student, user=parent_user,
+                defaults={
+                    "name": "Pat Parent", "relationship": StudentGuardian.Relationship.GUARDIAN,
+                    "email": parent_user.email, "phone": "(555) 010-0199", "is_primary": True,
+                },
+            )
+        # Free-text contacts have no login account.
+        lena = students_by_name.get(("Lena", "Kim"))
+        if lena is not None:
+            StudentGuardian.objects.get_or_create(
+                student=lena, name="Jae Kim",
+                defaults={
+                    "relationship": StudentGuardian.Relationship.MOTHER,
+                    "email": "jae.kim@example.com", "phone": "(555) 010-0142", "is_primary": True,
+                },
+            )
+        self.stdout.write(
+            f"  guardians: {StudentGuardian.objects.filter(student__school=parent_user.school).count()} contacts"
+        )
+
+    def _seed_events(self, school, school_year, students_by_name, director):
+        """Events + attendance. Keyed by (school, school_year, title) so
+        re-running the seed on a different day does not duplicate rows;
+        dates are relative to now() so the past/upcoming split stays
+        realistic. A prior-year game shows summaries are year-scoped."""
+        now = timezone.now()
+        prev_year, _ = SchoolYear.objects.get_or_create(
+            school=school, start_year=school_year.start_year - 1, defaults={"is_current": False}
+        )
+
+        def at(days, hour, minute=0):
+            return (now + timedelta(days=days)).replace(
+                hour=hour, minute=minute, second=0, microsecond=0
+            )
+
+        # title, type, days offset, start (h, m), end (h, m), call (h, m) or
+        # None, location, requires_uniform, notes, travel_notes
+        event_defs = [
+            ("Fall Kickoff Rehearsal", "rehearsal", -14, (15, 0), (17, 0), None,
+             "Band Room", False, "First full-ensemble rehearsal of the season.", ""),
+            ("Game vs. Northview", "game", -7, (19, 0), (21, 0), (17, 30),
+             "Riverbend Stadium", True, "Uniform check at call time.", ""),
+            ("Regional Marching Competition", "competition", -3, (9, 0), (15, 0), (7, 0),
+             "Metro Field", True, "Bring water bottles and sunscreen.", ""),
+            ("Home Game vs. East High", "game", 3, (19, 0), (21, 0), (17, 30),
+             "Riverbend Stadium", True, "Homecoming - bring extra spirit gear.", ""),
+            ("State Qualifier Travel", "travel", 6, (7, 0), (18, 0), (6, 0),
+             "State Stadium", True, "Pack a lunch and a change of clothes.",
+             "Bus departs the Band Room at 06:00 sharp."),
+            ("Monday Rehearsal", "rehearsal", 7, (15, 0), (17, 0), None,
+             "Band Room", False, "Work on the closer sequence.", ""),
+        ]
+        past_events = []
+        for title, event_type, days, start, end, call, location, uniform, notes, travel_notes in event_defs:
+            event, _ = Event.objects.get_or_create(
+                school=school, school_year=school_year, title=title,
+                defaults={
+                    "event_type": event_type,
+                    "starts_at": at(days, start[0], start[1]),
+                    "ends_at": at(days, end[0], end[1]),
+                    "call_time": at(days, call[0], call[1]) if call else None,
+                    "location": location,
+                    "requires_uniform": uniform,
+                    "notes": notes,
+                    "travel_notes": travel_notes,
+                },
+            )
+            if days < 0:
+                past_events.append(event)
+
+        prev_event, _ = Event.objects.get_or_create(
+            school=school, school_year=prev_year, title="Last Season Home Game",
+            defaults={
+                "event_type": "game",
+                "starts_at": at(-200, 19, 0),
+                "ends_at": at(-200, 21, 0),
+                "call_time": at(-200, 17, 30),
+                "location": "Riverbend Stadium",
+                "requires_uniform": True,
+            },
+        )
+
+        # Deterministic status cycle so every past event has a full roster
+        # with a realistic mix (mostly present, some tardy/excused/absent).
+        status_cycle = [
+            "present", "present", "present", "present", "present",
+            "tardy", "excused", "present", "absent", "present", "no_call",
+        ]
+        students = list(students_by_name.values())
+        for offset, event in enumerate([*past_events, prev_event]):
+            for index, student in enumerate(students):
+                AttendanceRecord.objects.update_or_create(
+                    event=event, student=student,
+                    defaults={
+                        "status": status_cycle[(index + offset) % len(status_cycle)],
+                        "recorded_by": director,
+                    },
+                )
+        self.stdout.write(
+            f"  events: {Event.objects.filter(school=school).count()} events, "
+            f"{AttendanceRecord.objects.filter(event__school=school).count()} attendance records"
+        )
+
+    def _seed_fees(self, school, school_year, students_by_name, director):
+        """Fee categories, per-student assessments, and recorded payments.
+        Keyed on (student, category, school_year) and (student_fee, amount,
+        method) so re-runs stay idempotent across days. Balances/status are
+        derived from payments (D20), so a mix of paid/partial/unpaid falls
+        out of the deterministic payment pattern below."""
+        today = timezone.localdate()
+        # name, amount, due offset (days from today)
+        category_defs = [
+            ("Instrument Rental", Decimal("240.00"), 14),
+            ("Uniform", Decimal("180.00"), 30),
+            ("Competition Fees", Decimal("120.00"), 21),
+            ("Misc", Decimal("35.00"), 7),
+        ]
+        categories = {}
+        for name, _amount, _due in category_defs:
+            category, _ = FeeCategory.objects.get_or_create(school=school, name=name)
+            categories[name] = category
+
+        students = list(students_by_name.values())
+        methods = [Payment.Method.CASH, Payment.Method.CHECK, Payment.Method.CARD]
+        for index, student in enumerate(students):
+            for fee_index, (name, amount, due_offset) in enumerate(category_defs):
+                if name == "Misc" and index % 2 != 0:
+                    continue
+                fee, _ = StudentFee.objects.get_or_create(
+                    student=student,
+                    category=categories[name],
+                    school_year=school_year,
+                    defaults={"amount": amount, "due_date": today + timedelta(days=due_offset)},
+                )
+                cycle = (index + fee_index) % 3
+                if cycle == 0:  # fully paid
+                    Payment.objects.get_or_create(
+                        student_fee=fee,
+                        amount=amount,
+                        method=methods[index % len(methods)],
+                        defaults={"paid_at": today - timedelta(days=10), "recorded_by": director},
+                    )
+                elif cycle == 1:  # partial: half (rounded to cents)
+                    Payment.objects.get_or_create(
+                        student_fee=fee,
+                        amount=(amount / 2).quantize(Decimal("0.01")),
+                        method=methods[(index + 1) % len(methods)],
+                        defaults={"paid_at": today - timedelta(days=5), "recorded_by": director},
+                    )
+                # cycle == 2: unpaid - no payment recorded
+        self.stdout.write(
+            f"  fees: {FeeCategory.objects.filter(school=school).count()} categories, "
+            f"{StudentFee.objects.filter(student__school=school).count()} student fees, "
+            f"{Payment.objects.filter(student_fee__student__school=school).count()} payments"
         )
 
     def _seed_inventory(self, school, director):

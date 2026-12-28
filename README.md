@@ -2,7 +2,7 @@
 
 **Open source marching band management.** One place for students, rehearsals, games, instruments, uniforms, music, fees, and announcements — built for marching season, with your data always exportable and self-hostable.
 
-> Status: **Phase 1A — Inventory checkout** (equipment, checkout transaction log, repair tickets, login + inventory screen). See [`SPEC.md`](SPEC.md) for the full product spec.
+> Status: **Phase 1B Slice 3 — Fees** on top of Slices 1–2 (students/ensembles, events & attendance). Fees are assessments plus a manual payment log; Paid/Partial/Unpaid balances are derived, never stored. See [`SPEC.md`](SPEC.md) for the full product spec.
 
 ## Quick start (Docker)
 
@@ -53,15 +53,15 @@ npm start    # http://localhost:4200, /api proxied to the backend
 ## Tests
 
 ```bash
-cd backend && python manage.py test   # 29 tests covering auth, schools, students, inventory
+cd backend && python manage.py test   # 59 tests covering auth, schools, students, ensembles, events, fees, inventory
 ```
 
 ## Project layout
 
 ```
 backend/     Django 5 + DRF (API-first), PostgreSQL in Docker, SQLite locally
-  apps/     accounts, schools, students, inventory | ensembles, events, music, fees, announcements (placeholders)
-frontend/    Angular 19 (standalone + signals) + Tailwind CSS (login + inventory checkout screens)
+  apps/     accounts, schools, students, inventory, ensembles, events, fees | music, announcements (placeholders)
+frontend/    Angular 19 (standalone + signals) + Tailwind CSS (login, inventory checkout, students & ensembles, events & attendance, fees screens)
 scripts/     One-command demo reset (PowerShell + bash)
 docs/        DECISIONS.md, API.md
 ```

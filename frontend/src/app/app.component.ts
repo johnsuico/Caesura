@@ -12,6 +12,9 @@ import { ApiService } from './core/api.service';
         <a routerLink="/" class="text-lg font-bold tracking-tight">Caesura</a>
         @if (api.isLoggedIn()) {
           <a routerLink="/inventory" class="text-sm font-medium text-slate-700 hover:text-slate-900">Inventory</a>
+          <a routerLink="/students" class="text-sm font-medium text-slate-700 hover:text-slate-900">Students</a>
+          <a routerLink="/events" class="text-sm font-medium text-slate-700 hover:text-slate-900">Events</a>
+          <a routerLink="/fees" class="text-sm font-medium text-slate-700 hover:text-slate-900">Fees</a>
           <span class="ml-auto text-sm text-slate-600">
             {{ api.currentUser()?.full_name || api.currentUser()?.username || 'Signed in' }}
             @if (api.currentUser(); as user) { <span class="text-slate-400">({{ user.role }})</span> }

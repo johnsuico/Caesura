@@ -1,4 +1,4 @@
-# Caesura API (Phase 0 + Phase 1A inventory)
+# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–2)
 
 Base URL: `http://localhost:8000` locally, or the `backend` service in Docker Compose.
 Auth: JWT bearer token from `POST /api/auth/token/`. All endpoints except
@@ -16,7 +16,15 @@ and `GET /api/health/` require authentication.
 | GET, PATCH | `/api/auth/me/` | Authenticated | Current user profile |
 | GET, POST | `/api/schools/` | Read: any authed · Write: director | Schools |
 | GET, POST | `/api/school-years/` | Read: any authed · Write: director | School years (`?school=<id>`) |
-| GET, POST | `/api/students/` | Read: any authed (students see only themselves) · Write: director/assistant | Students; filter by `grade`, `instrument`, `section`, `school`, `search` |
+| GET, POST | `/api/students/` | Read: scoped (see below) · Write: director/assistant | Students; filter by `grade`, `instrument`, `section`, `school`, `ensemble`, `school_year`, `search`. Includes nested `guardian_contacts` and richer fields (`date_of_birth`, `address`, emergency contact, `notes`). |
+| GET, POST, PATCH, DELETE | `/api/guardian-contacts/` | Read: scoped (see below) · Write: director/assistant | Guardian contacts; many per student. `user` is optional; a linked user must have role `parent`. Only one primary contact per student. Filters: `student`, `user`, `is_primary`, `relationship`, `search`. |
+| GET, POST, PATCH, DELETE | `/api/sections/` | Read: any authed · Write: director/assistant | Sections (unique per school + name); filter by `school`, `is_active`. |
+| GET, POST, PATCH, DELETE | `/api/ensembles/` | Read: any authed · Write: director/assistant | Ensembles (unique per school + name); optional primary `section`. Filter by `school`, `section`, `is_active`. |
+| GET, POST, PATCH, DELETE | `/api/student-ensembles/` | Read: scoped (see below) · Write: director/assistant | Membership keyed by `(student, ensemble, school_year)` — a new school year never overwrites history. Optional per-year `section`; role `member`/`section_leader`/`captain`. Filters: `student`, `ensemble`, `school_year`, `section`, `role`. |
+
+Read scoping: staff (director/assistant) see everything; students see only
+themselves; parents see only students linked to them through a
+`StudentGuardian` row whose `user` is their account (D13/D17).
 
 ## Inventory (Phase 1A)
 
@@ -31,12 +39,55 @@ tickets — there is no stored `current_holder`/`status` on the item.
 | POST | `/api/checkouts/{id}/return/` | director/assistant | Close an open checkout with `condition_in` and/or `return_notes`; sets `returned_at` + `checked_in_by`. Returns 400 if already returned. |
 | GET, POST, PATCH, DELETE | `/api/repair-tickets/` | Read: any authed · Write: director/assistant | Repair tickets; filters `equipment_item`, `school`, `status`, `priority`, `is_open`. `reported_by` is set from the caller; `resolved_at` is set automatically when status becomes resolved/closed. An open ticket blocks checkout of its item. |
 
-Checkout read scoping: students see only their own checkouts; parents see none
-(no guardian→student link exists yet — Phase 1B). Directors and assistants
-see all.
+Checkout read scoping: students see only their own checkouts; parents see
+only checkouts for students linked to them via `StudentGuardian` (D13/D17).
+Directors and assistants see all.
+
+## Events & Attendance (Phase 1B Slice 2)
+
+`AttendanceRecord` is a fact table — one row per `(event, student)` — and
+season summaries are aggregated from it on demand, so there is no stored
+attendance status or counter to drift (D18). The schedule is readable by any
+authenticated user; writes are staff-only. Summary results are scoped by
+`visible_student_ids()` (D17), so parents/students only ever see their own
+rows.
+
+| Method | Path | Auth / Role | Description |
+|--------|------|-------------|-------------|
+| GET, POST, PATCH, DELETE | `/api/events/` | Read: any authed · Write: director/assistant | Events; types `rehearsal`/`game`/`competition`/`travel`/`other`. Fields: `starts_at`, `ends_at`, `call_time`, `location`, `requires_uniform`, `travel_notes`, `notes`, optional `ensemble`. Filters: `school`, `school_year`, `ensemble`, `event_type`, `requires_uniform`, plus `from`/`to` (on `starts_at`) and `upcoming=1`. Validation: `call_time` ≤ `starts_at` < `ends_at`. |
+| GET, POST, PATCH, DELETE | `/api/attendance/` | Read: scoped (see below) · Write: director/assistant | Attendance records; filters `event`, `student`, `status`, `recorded_by`. Statuses: `present`/`tardy`/`excused`/`absent`/`no_call`. `recorded_by` is stamped from the caller. |
+| POST | `/api/attendance/mark/` | director/assistant | Bulk upsert of marks for one event: `{"event": id, "records": [{"student": id, "status": ..., "note": ...}]}`. Returns the saved records. Unknown student ids or cross-school students → 400. |
+| GET | `/api/attendance/summary/` | Authenticated (scoped) | Season summary for `?school_year=<id>` (required; 400 without it), optionally narrowed by `section` (Student.section snapshot) or `ensemble` (via `StudentEnsemble` membership for that school year). Returns `by_student` (per-status counts, `total`, `present_pct`) and `by_section` aggregates. Prior-year records are excluded by the `school_year` filter. |
+
+Attendance read scoping: students see only their own records; parents see
+only records for students linked via `StudentGuardian`. Directors and
+assistants see all.
+
+## Fees (Phase 1B Slice 3)
+
+`StudentFee` is an assessment (category + amount + due date for a student in
+a school year); `Payment` is the append-only manual recording log (method
+`cash` / `check` / `card` / `other`, date, amount, optional check-number
+reference). `paid_amount`, `balance`, and `status` (`paid` / `partial` /
+`unpaid`) are derived from payments on demand - nothing is stored (see D20).
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET/POST | `/api/fee-categories/` | Read: any authenticated user. Write: director/assistant | Unique per school + name. Filters: `school`, `is_active`. |
+| GET/POST | `/api/student-fees/` | Read: scoped (see below). Write: director/assistant | Filters: `student`, `category`, `school_year`, `status` (`paid`/`partial`/`unpaid`). Negative amounts rejected. |
+| GET | `/api/student-fees/summary/` | Authenticated (scoped) | Per-student assessed/paid/balance and totals for `?school_year=<id>` (required; 400 without it), optionally narrowed by `category`. |
+| GET/POST | `/api/payments/` | Read: scoped. Write: director/assistant | `recorded_by` is stamped from the caller. Amount must be > 0. Filters: `student_fee`, `method`, `recorded_by`. |
+
+Read scoping: students see only their own fees and payments; parents see only
+those for students linked via `StudentGuardian`; directors and assistants see
+all (see `apps.accounts.scoping.visible_student_ids`). The demo seed includes
+4 fee categories, 63 student fees, and 42 payments (a mix of paid, partial,
+and unpaid).
 
 Responses are paginated (20/page) except `/api/auth/*` and `/api/health/`.
 Demo credentials after `python manage.py seed_demo` (all password `caesura-demo`):
 `director`, `assistant`, `parent`, `student` (usernames; emails are
 `<username>@demo.caesura`). The demo seed includes 32 equipment items,
-13 checkouts (4 overdue), and 3 repair tickets.
+13 checkouts (4 overdue), 3 repair tickets, 6 ensembles, 7 sections,
+51 per-year memberships, 7 events, and 72 attendance records. The demo parent is linked to Sam Student and
+Maya Rivera, so parent sign-in shows only their students and checkouts.
