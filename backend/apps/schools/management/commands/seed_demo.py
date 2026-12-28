@@ -29,6 +29,7 @@ from apps.ensembles.models import Ensemble, Section, StudentEnsemble
 from apps.events.models import AttendanceRecord, Event
 from apps.fees.models import FeeCategory, Payment, StudentFee
 from apps.inventory.models import Checkout, EquipmentItem, RepairTicket
+from apps.music.models import MusicPart, MusicSelection, Setlist, SetlistItem
 from apps.schools.models import School, SchoolYear
 from apps.students.models import Student, StudentGuardian
 
@@ -94,6 +95,12 @@ class Command(BaseCommand):
             EquipmentItem.objects.filter(school__in=demo_school_qs).delete()
             deleted_users, _ = User.objects.filter(email__endswith=DEMO_EMAIL_DOMAIN).delete()
             self.stdout.write(f"Reset: removed {deleted_users} demo user(s).")
+            # Music: SetlistItem.selection is PROTECT, so setlists and
+            # parts must go before the school deletion below.
+            SetlistItem.objects.filter(setlist__school__in=demo_school_qs).delete()
+            Setlist.objects.filter(school__in=demo_school_qs).delete()
+            MusicPart.objects.filter(selection__school__in=demo_school_qs).delete()
+            MusicSelection.objects.filter(school__in=demo_school_qs).delete()
             # Student records tied to the demo school go too (their linked
             # users were just deleted; unlink first via cascade-safe delete).
             Student.objects.filter(school__short_name="RIVERBEND").delete()
@@ -172,6 +179,7 @@ class Command(BaseCommand):
         self._seed_guardians(users["parent"], students_by_name)
 
         self._seed_events(school, school_year, students_by_name, users["director"])
+        self._seed_music(school)
         self._seed_fees(school, school_year, students_by_name, users["director"])
         self._seed_inventory(school, users["director"])
 
@@ -185,6 +193,8 @@ class Command(BaseCommand):
                 f"{RepairTicket.objects.filter(equipment_item__school=school).count()} repair tickets, "
                 f"{Event.objects.filter(school=school).count()} events, "
                 f"{AttendanceRecord.objects.filter(event__school=school).count()} attendance records, "
+                f"{MusicSelection.objects.filter(school=school).count()} music selections, "
+                f"{Setlist.objects.filter(school=school).count()} setlists, "
                 f"{StudentFee.objects.filter(student__school=school).count()} student fees, "
                 f"{Payment.objects.filter(student_fee__student__school=school).count()} payments. "
                 f"Password for all demo accounts: {DEMO_PASSWORD}"
@@ -349,6 +359,104 @@ class Command(BaseCommand):
         self.stdout.write(
             f"  events: {Event.objects.filter(school=school).count()} events, "
             f"{AttendanceRecord.objects.filter(event__school=school).count()} attendance records"
+        )
+
+    def _seed_music(self, school):
+        """Music library catalog + setlists for the seeded events.
+        Keyed on (school, title) for selections, (selection, instrument)
+        for parts, (event, title) for setlists, (setlist, selection) for
+        items, so re-runs stay idempotent."""
+        # title, composer, arranger, grade, duration_seconds, publisher, shelf
+        selection_defs = [
+            ("Crimson Tide", "Martha Shaw", "", Decimal("4.0"), 372, "C. Alan Hansen", "Shelf A-3"),
+            ("Riverbend Fanfare", "Local Band", "", Decimal("2.0"), 138, "Riverbend HS", "Shelf B-1"),
+            ("Steel & Silver", "Brian Schmidt", "", Decimal("4.5"), 421, "Row-Loff Productions", "Shelf A-5"),
+            ("Front Ensemble Feature", "Chris Brubaker", "", Decimal("3.5"), 286, "J.W. Pepper", "Pit cart 2"),
+            ("Guard Spotlight", "Lesley B. Baker", "", Decimal("3.0"), 204, "Hal Leonard", "Guard closet"),
+            ("State Qualifier Finale", "Michael Allen", "", Decimal("5.0"), 488, "C. Alan Hansen", "Shelf A-1"),
+        ]
+        selections = {}
+        for title, composer, arranger, grade, duration, publisher, shelf in selection_defs:
+            selection, _ = MusicSelection.objects.get_or_create(
+                school=school,
+                title=title,
+                defaults={
+                    "composer": composer,
+                    "arranger": arranger,
+                    "grade_level": grade,
+                    "duration_seconds": duration,
+                    "publisher": publisher,
+                    "storage_location": shelf,
+                },
+            )
+            selections[title] = selection
+
+        # (selection title, instrument, copies, location)
+        part_defs = [
+            ("Crimson Tide", "Flute", 22, "Shelf A-3"),
+            ("Crimson Tide", "Clarinet", 14, "Shelf A-3"),
+            ("Crimson Tide", "Trumpet", 12, "Shelf A-3"),
+            ("Crimson Tide", "Trombone", 8, "Shelf A-3"),
+            ("Crimson Tide", "Snare Drum", 6, "Percussion rack"),
+            ("Crimson Tide", "Front Ensemble", 4, "Pit cart 2"),
+            ("Riverbend Fanfare", "Flute", 22, "Shelf B-1"),
+            ("Riverbend Fanfare", "Trumpet", 12, "Shelf B-1"),
+            ("Riverbend Fanfare", "Tuba", 3, "Shelf B-1"),
+            ("Steel & Silver", "Alto Saxophone", 6, "Shelf A-5"),
+            ("Steel & Silver", "Tenor Saxophone", 4, "Shelf A-5"),
+            ("Steel & Silver", "Bass Drum", 3, "Percussion rack"),
+            ("Steel & Silver", "Color Guard", 18, "Guard closet"),
+            ("Front Ensemble Feature", "Marimba", 2, "Pit cart 2"),
+            ("Front Ensemble Feature", "Vibraphone", 2, "Pit cart 2"),
+            ("Front Ensemble Feature", "Pit Keyboard", 1, "Pit cart 2"),
+            ("Guard Spotlight", "Color Guard", 18, "Guard closet"),
+            ("State Qualifier Finale", "Flute", 22, "Shelf A-1"),
+            ("State Qualifier Finale", "Trumpet", 12, "Shelf A-1"),
+            ("State Qualifier Finale", "Snare Drum", 6, "Percussion rack"),
+            ("State Qualifier Finale", "Front Ensemble", 4, "Pit cart 2"),
+            ("State Qualifier Finale", "Color Guard", 18, "Guard closet"),
+        ]
+        for title, instrument, copies, location in part_defs:
+            MusicPart.objects.get_or_create(
+                selection=selections[title],
+                instrument=instrument,
+                defaults={"copies": copies, "location": location},
+            )
+
+        # (event title, setlist title, [selection titles in performance order])
+        setlist_defs = [
+            (
+                "Home Game vs. East High",
+                "Halftime Program",
+                ["Riverbend Fanfare", "Crimson Tide", "Steel & Silver", "Guard Spotlight"],
+            ),
+            (
+                "State Qualifier Travel",
+                "Competition Program",
+                ["Riverbend Fanfare", "Steel & Silver", "Front Ensemble Feature", "State Qualifier Finale"],
+            ),
+            (
+                "Fall Kickoff Rehearsal",
+                "Rehearsal Block",
+                ["Crimson Tide", "Front Ensemble Feature"],
+            ),
+        ]
+        for event_title, setlist_title, titles in setlist_defs:
+            try:
+                event = Event.objects.get(school=school, title=event_title)
+            except Event.DoesNotExist:
+                continue
+            setlist, _ = Setlist.objects.get_or_create(
+                school=school, event=event, title=setlist_title
+            )
+            for order, title in enumerate(titles, start=1):
+                SetlistItem.objects.update_or_create(
+                    setlist=setlist, selection=selections[title], defaults={"order": order}
+                )
+        self.stdout.write(
+            f"  music: {MusicSelection.objects.filter(school=school).count()} selections, "
+            f"{MusicPart.objects.filter(selection__school=school).count()} parts, "
+            f"{Setlist.objects.filter(school=school).count()} setlists"
         )
 
     def _seed_fees(self, school, school_year, students_by_name, director):

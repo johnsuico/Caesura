@@ -5,6 +5,7 @@ import { InventoryComponent } from './pages/inventory/inventory.component';
 import { StudentsComponent } from './pages/students/students.component';
 import { EventsComponent } from './pages/events/events.component';
 import { FeesComponent } from './pages/fees/fees.component';
+import { MusicComponent } from './pages/music/music.component';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
@@ -14,5 +15,6 @@ export const routes: Routes = [
   { path: 'students', component: StudentsComponent, title: 'Students & Ensembles — Caesura', canActivate: [authGuard] },
   { path: 'events', component: EventsComponent, title: 'Events & Attendance \u2014 Caesura', canActivate: [authGuard] },
   { path: 'fees', component: FeesComponent, title: 'Fees \u2014 Caesura', canActivate: [authGuard] },
+  { path: 'music', component: MusicComponent, title: 'Music Library \u2014 Caesura', canActivate: [authGuard] },
   { path: '**', redirectTo: '' },
 ];

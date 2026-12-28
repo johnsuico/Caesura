@@ -1,4 +1,4 @@
-# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–2)
+# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–4)
 
 Base URL: `http://localhost:8000` locally, or the `backend` service in Docker Compose.
 Auth: JWT bearer token from `POST /api/auth/token/`. All endpoints except
@@ -63,6 +63,29 @@ Attendance read scoping: students see only their own records; parents see
 only records for students linked via `StudentGuardian`. Directors and
 assistants see all.
 
+## Music Library (Phase 1B Slice 4)
+
+Cataloging only — PDF attachments are deferred. `MusicSelection` (title,
+composer/arranger, grade level, duration, publisher, storage location) has
+`MusicPart` rows (instrument, copies, location). `Setlist` belongs to an
+`Event`; `SetlistItem` links a selection with an explicit performance
+`order`. Setlists are shared reference data, so any authenticated user may
+read; only staff write (see D21). Selections are unique by title only
+within a school (no uniqueness constraint), and a part is unique per
+(selection, instrument). `MusicSelection` responses include read-only
+nested `parts` and `part_count`; `Setlist` responses include `item_count`
+and the event title.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET/POST | `/api/music-selections/` | Read: any authenticated user. Write: director/assistant | Filters: `school`, `grade_level`, `publisher`. Search: title, composer, arranger, publisher. |
+| GET/POST | `/api/music-parts/` | Read: any authenticated user. Write: director/assistant | Filters: `selection`, `instrument`. Copies must be ≥ 1; one part per (selection, instrument). |
+| GET/POST | `/api/setlists/` | Read: any authenticated user. Write: director/assistant | Event must belong to the same school. Filters: `school`, `event`. Search: title, event title. |
+| GET/POST | `/api/setlist-items/` | Read: any authenticated user. Write: director/assistant | Selection must belong to the same school as the setlist; one item per (setlist, selection). Filters: `setlist`, `selection`, `order`. |
+
+The demo seed includes 6 music selections, 22 parts, and 3 setlists
+(Halftime Program, Competition Program, Rehearsal Block).
+
 ## Fees (Phase 1B Slice 3)
 
 `StudentFee` is an assessment (category + amount + due date for a student in
@@ -89,5 +112,6 @@ Demo credentials after `python manage.py seed_demo` (all password `caesura-demo`
 `director`, `assistant`, `parent`, `student` (usernames; emails are
 `<username>@demo.caesura`). The demo seed includes 32 equipment items,
 13 checkouts (4 overdue), 3 repair tickets, 6 ensembles, 7 sections,
-51 per-year memberships, 7 events, and 72 attendance records. The demo parent is linked to Sam Student and
+51 per-year memberships, 7 events, 72 attendance records, 6 music
+selections, and 3 setlists. The demo parent is linked to Sam Student and
 Maya Rivera, so parent sign-in shows only their students and checkouts.
