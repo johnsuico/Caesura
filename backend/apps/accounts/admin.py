@@ -18,7 +18,7 @@ class UserAdmin(BaseUserAdmin):
     )
     list_filter = ("role", "is_staff", "is_active", "school")
     search_fields = ("username", "email", "first_name", "last_name")
-    fieldsets = BaseUserAdmin.fieldsets + (("Caesura", {"fields": ("role", "school", "phone")}),)
+    fieldsets = BaseUserAdmin.fieldsets + (("Caesura Core", {"fields": ("role", "school", "phone")}),)
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
-        ("Caesura", {"fields": ("role", "school", "phone")}),
+        ("Caesura Core", {"fields": ("role", "school", "phone")}),
     )

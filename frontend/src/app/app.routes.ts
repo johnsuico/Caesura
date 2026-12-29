@@ -10,13 +10,13 @@ import { AnnouncementsComponent } from './pages/announcements/announcements.comp
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent, title: 'Caesura' },
-  { path: 'login', component: LoginComponent, title: 'Sign in — Caesura' },
-  { path: 'inventory', component: InventoryComponent, title: 'Inventory — Caesura', canActivate: [authGuard] },
-  { path: 'students', component: StudentsComponent, title: 'Students & Ensembles — Caesura', canActivate: [authGuard] },
-  { path: 'events', component: EventsComponent, title: 'Events & Attendance \u2014 Caesura', canActivate: [authGuard] },
-  { path: 'fees', component: FeesComponent, title: 'Fees \u2014 Caesura', canActivate: [authGuard] },
-  { path: 'music', component: MusicComponent, title: 'Music Library \u2014 Caesura', canActivate: [authGuard] },
-  { path: 'announcements', component: AnnouncementsComponent, title: 'Announcements \u2014 Caesura', canActivate: [authGuard] },
+  { path: '', component: HomeComponent, title: 'Caesura Core' },
+  { path: 'login', component: LoginComponent, title: 'Sign in — Caesura Core' },
+  { path: 'inventory', component: InventoryComponent, title: 'Inventory — Caesura Core', canActivate: [authGuard] },
+  { path: 'students', component: StudentsComponent, title: 'Students & Ensembles — Caesura Core', canActivate: [authGuard] },
+  { path: 'events', component: EventsComponent, title: 'Events & Attendance \u2014 Caesura Core', canActivate: [authGuard] },
+  { path: 'fees', component: FeesComponent, title: 'Fees \u2014 Caesura Core', canActivate: [authGuard] },
+  { path: 'music', component: MusicComponent, title: 'Music Library \u2014 Caesura Core', canActivate: [authGuard] },
+  { path: 'announcements', component: AnnouncementsComponent, title: 'Announcements \u2014 Caesura Core', canActivate: [authGuard] },
   { path: '**', redirectTo: '' },
 ];

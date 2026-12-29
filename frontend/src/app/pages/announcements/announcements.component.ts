@@ -80,7 +80,7 @@ import { Ensemble, StudentsService } from '../../core/students.service';
                   <h2 class="text-lg font-semibold">{{ announcement.title }}</h2>
                   @if (announcement.is_pinned) { <span class="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pinned</span> }
                 </header>
-                <p class="mt-1 text-sm text-slate-500">{{ announcement.audience_label }} \u00b7 {{ announcement.author_name || 'Caesura' }} \u00b7 {{ announcement.created_at | date: 'medium' }}</p>
+                <p class="mt-1 text-sm text-slate-500">{{ announcement.audience_label }} \u00b7 {{ announcement.author_name || 'Caesura Core' }} \u00b7 {{ announcement.created_at | date: 'medium' }}</p>
                 <p class="mt-3 whitespace-pre-line text-slate-800">{{ announcement.body }}</p>
                 @if (announcement.expires_at) { <p class="mt-2 text-sm text-slate-500">Expires {{ announcement.expires_at | date: 'medium' }}</p> }
                 @if (api.isStaff()) {

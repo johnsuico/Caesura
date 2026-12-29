@@ -9,7 +9,7 @@ class HealthView(APIView):
     permission_classes = []
 
     def get(self, request):
-        return Response({"status": "ok", "service": "caesura-backend"})
+        return Response({"status": "ok", "service": "caesura-core-backend"})
 
 
 urlpatterns = [

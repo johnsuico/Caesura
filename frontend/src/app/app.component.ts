@@ -9,7 +9,7 @@ import { ApiService } from './core/api.service';
   template: `
     <header class="border-b border-slate-200 bg-white">
       <nav class="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
-        <a routerLink="/" class="text-lg font-bold tracking-tight">Caesura</a>
+        <a routerLink="/" class="text-lg font-bold tracking-tight">Caesura Core</a>
         @if (api.isLoggedIn()) {
           <a routerLink="/" class="text-sm font-medium text-slate-700 hover:text-slate-900">Dashboard</a>
           <a routerLink="/inventory" class="text-sm font-medium text-slate-700 hover:text-slate-900">Inventory</a>

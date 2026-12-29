@@ -17,7 +17,7 @@ import { DashboardResponse, DashboardService } from '../../core/dashboard.servic
   template: `
     @if (!api.isLoggedIn()) {
       <main class="mx-auto max-w-3xl px-6 py-16">
-        <h1 class="text-4xl font-bold tracking-tight">Caesura</h1>
+        <h1 class="text-4xl font-bold tracking-tight">Caesura Core</h1>
         <p class="mt-3 text-lg text-slate-600">
           Open source marching band management. One place for students, rehearsals,
           games, instruments, uniforms, music, fees, and announcements.
@@ -46,7 +46,7 @@ import { DashboardResponse, DashboardService } from '../../core/dashboard.servic
           @if (dashboard()?.school; as school) {
             {{ school.name }}
           } @else {
-            Caesura
+            Caesura Core
           }
           @if (dashboard()?.school_year; as year) { · School year {{ year.label }} }
           @if (api.currentUser(); as user) { · Signed in as {{ user.full_name || user.username }} ({{ user.role }}) }

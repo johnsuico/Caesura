@@ -64,7 +64,7 @@ def check(name, cond, detail=""):
 
 
 def login(username):
-    code, data = call("POST", "/api/auth/token/", body={"username": username, "password": "caesura-demo"})
+    code, data = call("POST", "/api/auth/token/", body={"username": username, "password": "caesura-core-demo"})
     assert code == 200, (username, code, data)
     return data["access"]
 

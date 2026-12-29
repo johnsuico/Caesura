@@ -17,8 +17,8 @@ const DEMO_ACCOUNTS = [
   imports: [FormsModule],
   template: `
     <main class="mx-auto max-w-md px-6 py-16">
-      <h1 class="text-3xl font-bold tracking-tight">Sign in to Caesura</h1>
-      <p class="mt-2 text-slate-600">Demo accounts use the password <code>caesura-demo</code>.</p>
+      <h1 class="text-3xl font-bold tracking-tight">Sign in to Caesura Core</h1>
+      <p class="mt-2 text-slate-600">Demo accounts use the password <code>caesura-core-demo</code>.</p>
 
       <form class="mt-8 space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm" (ngSubmit)="login()">
         <div>
@@ -41,7 +41,7 @@ const DEMO_ACCOUNTS = [
       </form>
 
       <div class="mt-6 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <p class="text-sm font-medium">Demo accounts (password: <code>caesura-demo</code>)</p>
+        <p class="text-sm font-medium">Demo accounts (password: <code>caesura-core-demo</code>)</p>
         <ul class="mt-2 space-y-1">
           @for (account of demoAccounts; track account.username) {
             <li>
@@ -69,7 +69,7 @@ export class LoginComponent {
 
   fillDemo(username: string): void {
     this.username = username;
-    this.password = 'caesura-demo';
+    this.password = 'caesura-core-demo';
     this.error.set(null);
   }
 

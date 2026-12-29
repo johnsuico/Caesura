@@ -1,12 +1,12 @@
-# Contributing to Caesura
+# Contributing to Caesura Core
 
-Thanks for your interest! Caesura is open source under the MIT License.
+Thanks for your interest! Caesura Core is open source under the MIT License.
 
 ## Getting set up
 
 ```bash
-git clone https://github.com/<your-org>/caesura.git
-cd caesura
+git clone https://github.com/<your-org>/caesura-core.git
+cd caesura-core
 docker compose up -d --build
 ./scripts/reset-demo.sh   # or scripts/reset-demo.ps1 on Windows
 ```

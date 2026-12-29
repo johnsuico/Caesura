@@ -25,7 +25,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     : req;
   return next(authed).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status !== 401 || req.headers.has('X-Caesura-Refreshed')) {
+      if (error.status !== 401 || req.headers.has('X-Caesura-Core-Refreshed')) {
         if (error.status === 401 && token) {
           api.logout();
         }
@@ -37,7 +37,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             req.clone({
               setHeaders: {
                 Authorization: `Bearer ${tokens.access}`,
-                'X-Caesura-Refreshed': 'true',
+                'X-Caesura-Core-Refreshed': 'true',
               },
             }),
           ),

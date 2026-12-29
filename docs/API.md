@@ -1,4 +1,4 @@
-# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–6)
+# Caesura Core API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–6)
 
 Base URL: `http://localhost:8000` locally, or the `backend` service in Docker Compose.
 Auth: JWT bearer token from `POST /api/auth/token/`. All endpoints except
@@ -152,9 +152,9 @@ all (see `apps.accounts.scoping.visible_student_ids`). The demo seed includes
 and unpaid).
 
 Responses are paginated (20/page) except `/api/auth/*` and `/api/health/`.
-Demo credentials after `python manage.py seed_demo` (all password `caesura-demo`):
+Demo credentials after `python manage.py seed_demo` (all password `caesura-core-demo`):
 `director`, `assistant`, `parent`, `student` (usernames; emails are
-`<username>@demo.caesura`). The demo seed includes 32 equipment items,
+`<username>@demo.caesura-core`). The demo seed includes 32 equipment items,
 13 checkouts (4 overdue), 3 repair tickets, 6 ensembles, 7 sections,
 51 per-year memberships, 7 events, 72 attendance records, 6 music
 selections, 3 setlists, and 6 announcements. The demo parent is linked to Sam Student and

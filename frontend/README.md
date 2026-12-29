@@ -1,4 +1,4 @@
-# Caesura frontend
+# Caesura Core frontend
 
 Angular 19 (standalone components, signals) + Tailwind CSS. Requires Node 20+.
 

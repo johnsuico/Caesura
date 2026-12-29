@@ -1,6 +1,6 @@
-# Project Spec — Caesura
+# Project Spec — Caesura Core
 
-**Name (placeholder):** Caesura  
+**Name:** Caesura Core  
 **Status:** Approved draft v0.3  
 **Last updated:** Tagline change + repo naming + first-feature decision
 
@@ -8,11 +8,11 @@
 
 ## 1. Overview
 
-**Caesura** is an open-source, all-in-one management platform for high school marching band programs.
+**Caesura Core** is an open-source, all-in-one management platform for high school marching band programs.
 
 It replaces the fragmented workflow left behind after Charms Office Assistant was sold to CutTime in 2023 and shut down in September 2024 — where directors now split their work between CutTime, Presto Assistant, BoosterHub, MusicLib, and spreadsheets.
 
-Caesura's pitch is simple:
+Caesura Core's pitch is simple:
 
 > One place for students, rehearsals, games, instruments, uniforms, music, fees, and announcements — built for marching season, with your data always exportable and self-hostable.
 
@@ -28,7 +28,7 @@ Caesura's pitch is simple:
 High school band director running a marching program of roughly 50–200 students.
 
 ### Other roles
-| Role | What they do in Caesura |
+| Role | What they do in Caesura Core |
 | :--- | :--- |
 | **Director** | Full access. Admin, scheduling, inventory, fees, announcements. |
 | **Assistant / Section Leader** | View/edit attendance for their section, view inventory, take attendance at rehearsals. |
@@ -41,7 +41,7 @@ Parents and students are read-mostly in the MVP. The director experience comes f
 
 ## 3. Positioning
 
-| Competitor | Their position | Caesura's angle against them |
+| Competitor | Their position | Caesura Core's angle against them |
 | :--- | :--- | :--- |
 | **CutTime** | Official Charms successor, broadest feature set, quote-based pricing, sales-demo driven | Published pricing, modern mobile-first UI, one-click data export, open source |
 | **Presto Assistant** | Newer, cleaner all-in-one, ~$325/yr | Open source / self-hostable, marching-band-first workflows |
@@ -49,7 +49,7 @@ Parents and students are read-mostly in the MVP. The director experience comes f
 | **MusicLib** | Music library only | Music is one module of a complete program system |
 | **Spreadsheets** | Free, flexible, no alerts | Automatic overdue alerts, checkout history, and reporting |
 
-**Caesura is not trying to out-feature CutTime on everything.** It wins on simplicity, import ease, transparency, and marching-specific workflows.
+**Caesura Core is not trying to out-feature CutTime on everything.** It wins on simplicity, import ease, transparency, and marching-specific workflows.
 
 ---
 
@@ -154,9 +154,9 @@ Parents and students are read-mostly in the MVP. The director experience comes f
 A single monorepo, with backend and frontend as independent sub-projects talking only via the REST API:
 
 ```
-caesura/
+caesura-core/
 ├── backend/                # Django 5 + DRF + PostgreSQL
-│   ├── caesura_backend/    # Django project package (settings, urls)
+│   ├── caesura_core_backend/    # Django project package (settings, urls)
 │   ├── apps/               # students, ensembles, events, inventory, music, fees, announcements
 │   └── manage.py
 ├── frontend/               # Angular (standalone components, signals) + Tailwind
@@ -173,7 +173,7 @@ caesura/
 └── CONTRIBUTING.md
 ```
 
-**On the `backend` vs `caesura_backend` question:** `backend/` as the top-level folder is perfectly fine and clearest for a monorepo. Inside it, use `caesura_backend/` for the Django project package — it's more self-documenting than a generic `config/`, and avoids import confusion if you ever have another app named `config`. So: `backend/` for humans navigating the repo, `caesura_backend/` for the Python/Django code.
+**On the `backend` vs `caesura_core_backend` question:** `backend/` as the top-level folder is perfectly fine and clearest for a monorepo. Inside it, use `caesura_core_backend/` for the Django project package — it's more self-documenting than a generic `config/`, and avoids import confusion if you ever have another app named `config`. So: `backend/` for humans navigating the repo, `caesura_core_backend/` for the Python/Django code.
 
 **Why monorepo:** One README, one demo, one GitHub profile link. Atomic commits (API + UI together). Demo seed data and frontend stay in sync. One Docker Compose and one CI workflow. If an open-core paid module is added later, it can be split into a separate private repo — the core monorepo stays public.
 
@@ -280,13 +280,13 @@ Email notifications for overdue items, payment integration, SMS, form builder, m
 | Scope creep toward a full Charms clone | Non-goals list above; ship MVP first |
 | Angular learning curve | Stick to standalone components + signals; no NgRx in MVP |
 | Nobody contributes to the open-source repo | Fine — MIT still works for resume + hosted business |
-| Trademark / domain conflicts with the name "Caesura" | Check domain/trademark availability before public launch |
+| Trademark / domain conflicts with the name "Caesura Core" | Check domain/trademark availability before public launch |
 | School procurement takes 6–12 months | Free/self-hosted pilot gets usage before anyone signs a contract |
 
 **Decisions locked in:**
-- ✅ Name: **Caesura** (placeholder for now)
+- ✅ Name: **Caesura Core** (Caesura is the umbrella; Core is this dashboard)
 - ✅ Tagline: *"Open source marching band management"*
 - ✅ Logo: deferred — code first
-- ✅ Repo layout: **monorepo** — top-level `backend/` + `frontend/`, Django package `caesura_backend/`
+- ✅ Repo layout: **monorepo** — top-level `backend/` + `frontend/`, Django package `caesura_core_backend/`
 - ✅ Demo seeding: **both** — `seed_demo` management command + one-command Docker reset scripts
 - ✅ First feature after skeleton: **inventory checkout** (with only minimal student/auth prerequisites)

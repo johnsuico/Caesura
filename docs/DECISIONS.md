@@ -48,6 +48,12 @@
 | D22 | `DEFAULT_FILTER_BACKENDS` is set globally (DjangoFilterBackend + SearchFilter + OrderingFilter) and `django-filter` is a declared requirement. Without them every viewset's `filterset_fields` / `search_fields` declarations were silently ignored — caught by the Slice 4 smoke test's composer search, which returned all 6 selections | Declaring filter fields without wiring the backends is a silent no-op that unit tests miss when fixtures are small. Centralizing the backends in settings means new viewsets get filtering for free, and any future missing-backend bug shows up in one place. |
 | D23 | Announcements are in-app only (email deferred) and visibility is computed per request from the caller's resolved students, not stored per student or per post. One `audience_type` + optional `audience_target` (or an `ensemble` FK) describes the audience; staff see scheduled/expired posts, everyone else sees only live posts matching their own students | No stored audience flags means a new school year, a changed membership, or a new guardian link changes what a user sees without touching announcement rows. Staff seeing everything is what lets directors manage the feed; the same `published_at`/`expires_at` window that hides posts from the feed keeps them visible for editing. |
 
+## Rename — Caesura → Caesura Core
+
+| # | Decision | Why |
+|---|----------|-----|
+| D25 | Full internal rename to **Caesura Core** (Caesura is the umbrella; Core is this dashboard): Django package `caesura_core_backend/`, npm package `caesura-core-frontend`, Postgres defaults `caesura-core` / `caesura-core` / `caesura-core_dev`, demo password `caesura-core-demo` and domain `@demo.caesura-core`, `caesura_core_*` localStorage keys, `X-Caesura-Core-Refreshed` header. Supersedes the naming parts of D1 and D7. `seed_demo --reset` still wipes the legacy `@demo.caesura` domain so pre-rename demo users do not survive a reset. GitHub repo and local folder renamed to `Caesura-Core`. | The placeholder name was resolved before public launch; doing the internal rename now, while there are no external installs, is cheaper than renaming after anyone depends on the old package, DB, or demo identity. |
+
 ## Phase 1B Slice 6 — Dashboard
 
 | # | Decision | Why |

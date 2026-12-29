@@ -1,4 +1,4 @@
-# Caesura
+# Caesura Core
 
 **Open source marching band management.** One place for students, rehearsals, games, instruments, uniforms, music, fees, and announcements — built for marching season, with your data always exportable and self-hostable.
 
@@ -13,7 +13,7 @@ docker compose exec backend python manage.py seed_demo
 
 Frontend: http://localhost:4200 · Backend API: http://localhost:8000/api/ · Health: http://localhost:8000/api/health/
 
-Demo accounts (all password: `caesura-demo`):
+Demo accounts (all password: `caesura-core-demo`):
 
 | Username | Role |
 |---|---|

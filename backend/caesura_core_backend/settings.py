@@ -1,4 +1,4 @@
-"""Caesura Django settings.
+"""Caesura Core Django settings.
 
 Database: SQLite by default (local dev / tests). Set DB_ENGINE=postgres to use
 PostgreSQL via POSTGRES_* env vars, as docker-compose.yml does.
@@ -60,7 +60,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "caesura_backend.urls"
+ROOT_URLCONF = "caesura_core_backend.urls"
 
 TEMPLATES = [
     {
@@ -77,17 +77,17 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "caesura_backend.wsgi.application"
-ASGI_APPLICATION = "caesura_backend.asgi.application"
+WSGI_APPLICATION = "caesura_core_backend.wsgi.application"
+ASGI_APPLICATION = "caesura_core_backend.asgi.application"
 
 # --- Database -------------------------------------------------------------
 if os.environ.get("DB_ENGINE") == "postgres":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("POSTGRES_DB", "caesura"),
-            "USER": os.environ.get("POSTGRES_USER", "caesura"),
-            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "caesura_dev"),
+            "NAME": os.environ.get("POSTGRES_DB", "caesura-core"),
+            "USER": os.environ.get("POSTGRES_USER", "caesura-core"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "caesura-core_dev"),
             "HOST": os.environ.get("POSTGRES_HOST", "db"),
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
         }

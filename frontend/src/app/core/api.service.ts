@@ -32,15 +32,15 @@ export interface RefreshResponse {
   refresh: string;
 }
 
-/** Thin client over the Caesura REST API. Base URL is /api (proxied in dev). */
+/** Thin client over the Caesura Core REST API. Base URL is /api (proxied in dev). */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly accessToken = signal<string | null>(
-    localStorage.getItem('caesura_access_token'),
+    localStorage.getItem('caesura_core_access_token'),
   );
   /** Raw role value from the token claims ('director' | 'assistant' | ...). */
-  readonly role = signal<string | null>(localStorage.getItem('caesura_role'));
+  readonly role = signal<string | null>(localStorage.getItem('caesura_core_role'));
   readonly currentUser = signal<UserProfile | null>(null);
 
   health(): Observable<HealthResponse> {
@@ -58,23 +58,23 @@ export class ApiService {
         tap((tokens) => {
           this.accessToken.set(tokens.access);
           this.role.set(tokens.role);
-          localStorage.setItem('caesura_access_token', tokens.access);
-          localStorage.setItem('caesura_refresh_token', tokens.refresh);
-          localStorage.setItem('caesura_role', tokens.role);
+          localStorage.setItem('caesura_core_access_token', tokens.access);
+          localStorage.setItem('caesura_core_refresh_token', tokens.refresh);
+          localStorage.setItem('caesura_core_role', tokens.role);
         }),
       );
   }
 
   /** Exchange the stored refresh token for a fresh access token. */
   refresh(): Observable<RefreshResponse> {
-    const refresh = localStorage.getItem('caesura_refresh_token');
+    const refresh = localStorage.getItem('caesura_core_refresh_token');
     return this.http
       .post<RefreshResponse>('/api/auth/token/refresh/', { refresh })
       .pipe(
         tap((tokens) => {
           this.accessToken.set(tokens.access);
-          localStorage.setItem('caesura_access_token', tokens.access);
-          localStorage.setItem('caesura_refresh_token', tokens.refresh);
+          localStorage.setItem('caesura_core_access_token', tokens.access);
+          localStorage.setItem('caesura_core_refresh_token', tokens.refresh);
         }),
       );
   }
@@ -99,9 +99,9 @@ export class ApiService {
     this.accessToken.set(null);
     this.role.set(null);
     this.currentUser.set(null);
-    localStorage.removeItem('caesura_access_token');
-    localStorage.removeItem('caesura_refresh_token');
-    localStorage.removeItem('caesura_role');
+    localStorage.removeItem('caesura_core_access_token');
+    localStorage.removeItem('caesura_core_refresh_token');
+    localStorage.removeItem('caesura_core_role');
   }
 
   isStaff(): boolean {

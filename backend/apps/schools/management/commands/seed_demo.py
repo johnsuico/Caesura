@@ -1,12 +1,12 @@
 """Seed a realistic, synthetic demo dataset (Phase 0).
 
 Idempotent by default (get_or_create). Use --reset to first wipe demo data
-(users with @demo.caesura emails and their linked Student records, plus the
+(users with @demo.caesura-core emails and their linked Student records, plus the
 demo school) so the reset-demo scripts always start from a clean slate.
 
-Demo credentials (all password: caesura-demo):
-    director@demo.caesura, assistant@demo.caesura,
-    parent@demo.caesura, student@demo.caesura
+Demo credentials (all password: caesura-core-demo):
+    director@demo.caesura-core, assistant@demo.caesura-core,
+    parent@demo.caesura-core, student@demo.caesura-core
 
 Phase 1A adds inventory: 32 category-agnostic EquipmentItems, open and
 returned Checkouts (dates are relative to ``timezone.now()`` so overdue
@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.db import transaction
 from django.utils import timezone
 
@@ -34,15 +35,18 @@ from apps.music.models import MusicPart, MusicSelection, Setlist, SetlistItem
 from apps.schools.models import School, SchoolYear
 from apps.students.models import Student, StudentGuardian
 
-DEMO_PASSWORD = "caesura-demo"
-DEMO_EMAIL_DOMAIN = "@demo.caesura"
+DEMO_PASSWORD = "caesura-core-demo"
+DEMO_EMAIL_DOMAIN = "@demo.caesura-core"
+# Pre-rename domain, kept so `--reset` still wipes demo users seeded
+# before the Caesura -> Caesura Core rename.
+LEGACY_DEMO_EMAIL_DOMAINS = ("@demo.caesura",)
 
 DEMO_USERS = [
     # username, email, first, last, role
-    ("director", "director@demo.caesura", "Dana", "Director", User.Role.DIRECTOR),
-    ("assistant", "assistant@demo.caesura", "Alex", "Assistant", User.Role.ASSISTANT),
-    ("parent", "parent@demo.caesura", "Pat", "Parent", User.Role.PARENT),
-    ("student", "student@demo.caesura", "Sam", "Student", User.Role.STUDENT),
+    ("director", "director@demo.caesura-core", "Dana", "Director", User.Role.DIRECTOR),
+    ("assistant", "assistant@demo.caesura-core", "Alex", "Assistant", User.Role.ASSISTANT),
+    ("parent", "parent@demo.caesura-core", "Pat", "Parent", User.Role.PARENT),
+    ("student", "student@demo.caesura-core", "Sam", "Student", User.Role.STUDENT),
 ]
 
 # first, last, grade, instrument, section
@@ -94,7 +98,10 @@ class Command(BaseCommand):
             Checkout.objects.filter(equipment_item__school__in=demo_school_qs).delete()
             RepairTicket.objects.filter(equipment_item__school__in=demo_school_qs).delete()
             EquipmentItem.objects.filter(school__in=demo_school_qs).delete()
-            deleted_users, _ = User.objects.filter(email__endswith=DEMO_EMAIL_DOMAIN).delete()
+            demo_email_q = Q(email__endswith=DEMO_EMAIL_DOMAIN)
+            for legacy_domain in LEGACY_DEMO_EMAIL_DOMAINS:
+                demo_email_q |= Q(email__endswith=legacy_domain)
+            deleted_users, _ = User.objects.filter(demo_email_q).delete()
             self.stdout.write(f"Reset: removed {deleted_users} demo user(s).")
             # Music: SetlistItem.selection is PROTECT, so setlists and
             # parts must go before the school deletion below.
@@ -156,7 +163,7 @@ class Command(BaseCommand):
                 "grade": grade,
                 "instrument": instrument,
                 "section": section,
-                "email": f"{first.lower()}.{last.lower()}@students.demo.caesura",
+                "email": f"{first.lower()}.{last.lower()}@students.demo.caesura-core",
                 "phone": f"(555) 010-{1000 + index:04d}",
                 "date_of_birth": date(today.year - (14 + (grade - 9)), 1, 15),
                 "emergency_contact_name": "Pat Parent",
@@ -255,7 +262,7 @@ class Command(BaseCommand):
 
     def _seed_guardians(self, parent_user, students_by_name):
         # The demo parent account is linked to two children, so signing in
-        # as parent@demo.caesura shows only those students and their checkouts.
+        # as parent@demo.caesura-core shows only those students and their checkouts.
         for key in (("Sam", "Student"), ("Maya", "Rivera")):
             student = students_by_name.get(key)
             if student is None:
