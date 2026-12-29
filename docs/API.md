@@ -1,4 +1,4 @@
-# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–5)
+# Caesura API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–6)
 
 Base URL: `http://localhost:8000` locally, or the `backend` service in Docker Compose.
 Auth: JWT bearer token from `POST /api/auth/token/`. All endpoints except
@@ -83,6 +83,29 @@ pinned first, then newest. `author` is stamped from the request and
 The demo seed includes 6 announcements — pinned all-students and
 ensemble posts, grade 12 and Brass section posts, a live
 published/expires window, and one expired archive post.
+
+## Dashboard (Phase 1B Slice 6)
+
+Read-only aggregate for the home page — no models and no stored state.
+Each section reuses that section's own read scoping and serializers, so a
+dashboard row renders exactly like its detail view. `today` is the
+caller's local calendar day (server `TIME_ZONE`, UTC by default);
+`upcoming_games` are `game`/`competition` events starting after today.
+`overdue_checkouts` and `fees_outstanding` are filtered by
+`visible_student_ids()` (staff see everything; parents see only linked
+children; students see only themselves), `recent_announcements` goes
+through the shared audience/live-window visibility (D23), and
+`pending_repairs` is equipment-wide, as in `RepairTicketViewSet`.
+`fees_outstanding` covers only the caller's current school year, with
+balances and Paid/Partial/Unpaid counts derived from payments (D20),
+and is `null` when there is no current school year. Item lists are capped
+(today 20, upcoming 5, overdue 10, repairs 5, announcements 5,
+outstanding fees 5) while `overdue_checkouts.count` and
+`pending_repairs.count` report the full totals.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/dashboard/` | Any authenticated user | `school`/`school_year` (or `null`), `generated_at`, `today` (`date` + `events`), `upcoming_games`, `overdue_checkouts` (`count` + `items`), `pending_repairs` (`count` + `items`), `fees_outstanding` (`totals` + `by_status` + `outstanding`) or `null`, `recent_announcements`. Unauthenticated requests return 401. |
 
 ## Music Library (Phase 1B Slice 4)
 
