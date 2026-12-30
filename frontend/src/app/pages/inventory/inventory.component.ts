@@ -22,40 +22,40 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
   template: `
     <main class="mx-auto max-w-6xl px-6 py-10">
       <h1 class="text-3xl font-bold tracking-tight">Inventory</h1>
-      <p class="mt-2 text-slate-600">Instruments, uniforms, props, and pit equipment — one checkout system.</p>
+      <p class="mt-2 text-[#9AA3AD]">Instruments, uniforms, props, and pit equipment — one checkout system.</p>
 
       @if (loading()) {
-        <p class="mt-8 text-slate-500">Loading inventory…</p>
+        <p class="mt-8 text-[#6B747E]">Loading inventory…</p>
       } @else if (error()) {
-        <p class="mt-8 rounded bg-red-50 px-4 py-3 text-red-700" role="alert">{{ error() }}</p>
+        <p class="mt-8 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-red-400" role="alert">{{ error() }}</p>
       } @else {
         @if (notice()) {
-          <p class="mt-6 rounded bg-emerald-50 px-4 py-3 text-emerald-800" role="status">{{ notice() }}</p>
+          <p class="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-emerald-400" role="status">{{ notice() }}</p>
         }
 
         <section class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4" aria-label="Summary">
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <p class="text-2xl font-bold text-red-700">{{ overdueCheckouts().length }}</p>
-            <p class="text-sm text-slate-600">Overdue</p>
+          <div class="panel p-4">
+            <p class="text-2xl font-bold text-red-400">{{ overdueCheckouts().length }}</p>
+            <p class="text-sm text-[#9AA3AD]">Overdue</p>
           </div>
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="panel p-4">
             <p class="text-2xl font-bold">{{ checkedOutCount() }}</p>
-            <p class="text-sm text-slate-600">Checked out</p>
+            <p class="text-sm text-[#9AA3AD]">Checked out</p>
           </div>
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="panel p-4">
             <p class="text-2xl font-bold">{{ inRepairCount() }}</p>
-            <p class="text-sm text-slate-600">In repair</p>
+            <p class="text-sm text-[#9AA3AD]">In repair</p>
           </div>
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="panel p-4">
             <p class="text-2xl font-bold">{{ availableCount() }}</p>
-            <p class="text-sm text-slate-600">Available</p>
+            <p class="text-sm text-[#9AA3AD]">Available</p>
           </div>
         </section>
 
         @if (overdueCheckouts().length) {
-          <section class="mt-8 rounded-lg border border-red-200 bg-red-50 p-4" aria-label="Overdue checkouts">
-            <h2 class="font-semibold text-red-800">Overdue ({{ overdueCheckouts().length }})</h2>
-            <ul class="mt-2 space-y-1 text-sm text-red-800">
+          <section class="mt-8 rounded-lg border border-red-500/30 bg-red-500/5 p-4" aria-label="Overdue checkouts">
+            <h2 class="font-semibold text-red-400">Overdue ({{ overdueCheckouts().length }})</h2>
+            <ul class="mt-2 space-y-1 text-sm text-red-400">
               @for (checkout of overdueCheckouts(); track checkout.id) {
                 <li>{{ checkout.equipment_name }} → {{ checkout.student_full_name }} — due {{ checkout.due_back | date: 'mediumDate' }}</li>
               }
@@ -67,14 +67,14 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
           <section aria-label="Check out equipment">
             <h2 class="text-xl font-semibold">Check out equipment</h2>
             @if (!api.isStaff()) {
-              <p class="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-sm">
+              <p class="mt-3 rounded-lg border border-white/[0.08] bg-[#171B1F] p-4 text-sm text-[#9AA3AD] shadow-sm">
                 You are signed in as a read-only role. Directors and assistants can check items out and return them.
               </p>
             } @else {
-              <form class="mt-3 space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" (ngSubmit)="checkout()">
+              <form class="mt-3 space-y-3 panel p-4" (ngSubmit)="checkout()">
                 <div>
                   <label class="block text-sm font-medium" for="co-item">Equipment (available only)</label>
-                  <select id="co-item" name="equipmentItemId" required [(ngModel)]="checkoutForm.equipmentItemId" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                  <select id="co-item" name="equipmentItemId" required [(ngModel)]="checkoutForm.equipmentItemId" class="mt-1 w-full input">
                     <option value="">Select equipment…</option>
                     @for (item of availableEquipment(); track item.id) {
                       <option [value]="item.id">{{ item.name }} @if (item.serial_number) {({{ item.serial_number }})}</option>
@@ -83,7 +83,7 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
                 </div>
                 <div>
                   <label class="block text-sm font-medium" for="co-student">Student</label>
-                  <select id="co-student" name="studentId" required [(ngModel)]="checkoutForm.studentId" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                  <select id="co-student" name="studentId" required [(ngModel)]="checkoutForm.studentId" class="mt-1 w-full input">
                     <option value="">Select a student…</option>
                     @for (student of students(); track student.id) {
                       <option [value]="student.id">{{ student.full_name }} — {{ student.instrument }} ({{ student.grade_display }})</option>
@@ -93,20 +93,20 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
                 <div class="grid grid-cols-2 gap-3">
                   <div>
                     <label class="block text-sm font-medium" for="co-due">Due back</label>
-                    <input id="co-due" name="dueBack" type="date" [(ngModel)]="checkoutForm.dueBack" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+                    <input id="co-due" name="dueBack" type="date" [(ngModel)]="checkoutForm.dueBack" class="mt-1 w-full input" />
                   </div>
                   <div>
                     <label class="block text-sm font-medium" for="co-condition">Condition out</label>
-                    <select id="co-condition" name="conditionOut" [(ngModel)]="checkoutForm.conditionOut" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                    <select id="co-condition" name="conditionOut" [(ngModel)]="checkoutForm.conditionOut" class="mt-1 w-full input">
                       @for (condition of conditions; track condition) { <option [value]="condition">{{ condition }}</option> }
                     </select>
                   </div>
                 </div>
                 <div>
                   <label class="block text-sm font-medium" for="co-notes">Notes</label>
-                  <input id="co-notes" name="notes" type="text" [(ngModel)]="checkoutForm.notes" placeholder="Optional" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+                  <input id="co-notes" name="notes" type="text" [(ngModel)]="checkoutForm.notes" placeholder="Optional" class="mt-1 w-full input" />
                 </div>
-                <button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">Check out</button>
+                <button type="submit" [disabled]="submitting()" class="btn-primary">Check out</button>
               </form>
             }
           </section>
@@ -114,30 +114,30 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
           <section aria-label="Active checkouts">
             <h2 class="text-xl font-semibold">Active checkouts ({{ openCheckouts().length }})</h2>
             @if (!openCheckouts().length) {
-              <p class="mt-3 text-sm text-slate-600">Nothing is checked out.</p>
+              <p class="mt-3 text-sm text-[#9AA3AD]">Nothing is checked out.</p>
             } @else {
               <ul class="mt-3 space-y-3">
                 @for (checkout of openCheckouts(); track checkout.id) {
-                  <li class="rounded-lg border p-4 shadow-sm {{ checkout.is_overdue ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-white' }}">
+                  <li class="rounded-lg border p-4 shadow-sm {{ checkout.is_overdue ? 'border-red-500/30 bg-red-500/5' : 'border-white/[0.08] bg-[#171B1F]' }}">
                     <p class="font-medium">{{ checkout.equipment_name }} → {{ checkout.student_full_name }}
                       @if (checkout.is_overdue) { <span class="ml-2 rounded bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">OVERDUE</span> }
                     </p>
-                    <p class="mt-1 text-sm text-slate-600">
+                    <p class="mt-1 text-sm text-[#9AA3AD]">
                       Out {{ checkout.checked_out_at | date: 'mediumDate' }} · due {{ checkout.due_back | date: 'mediumDate' }} · condition out: {{ checkout.condition_out }} · issued by {{ checkout.checked_out_by_name }}
                     </p>
                     @if (api.isStaff()) {
                       <form class="mt-3 flex flex-wrap items-end gap-2" (ngSubmit)="returnCheckout(checkout.id)">
                         <div>
                           <label class="block text-xs font-medium" [for]="'ret-cond-' + checkout.id">Condition in</label>
-                          <select [id]="'ret-cond-' + checkout.id" name="conditionIn" [ngModel]="returnDraft(checkout.id).conditionIn" (ngModelChange)="updateReturnDraft(checkout.id, 'conditionIn', $event)" class="rounded border border-slate-300 px-2 py-1 text-sm">
+                          <select [id]="'ret-cond-' + checkout.id" name="conditionIn" [ngModel]="returnDraft(checkout.id).conditionIn" (ngModelChange)="updateReturnDraft(checkout.id, 'conditionIn', $event)" class="input !px-2 !py-1 text-sm">
                             @for (condition of conditions; track condition) { <option [value]="condition">{{ condition }}</option> }
                           </select>
                         </div>
                         <div class="flex-1 min-w-36">
                           <label class="block text-xs font-medium" [for]="'ret-notes-' + checkout.id">Return notes</label>
-                          <input [id]="'ret-notes-' + checkout.id" name="returnNotes" type="text" [ngModel]="returnDraft(checkout.id).notes" (ngModelChange)="updateReturnDraft(checkout.id, 'notes', $event)" placeholder="Optional" class="w-full rounded border border-slate-300 px-2 py-1 text-sm" />
+                          <input [id]="'ret-notes-' + checkout.id" name="returnNotes" type="text" [ngModel]="returnDraft(checkout.id).notes" (ngModelChange)="updateReturnDraft(checkout.id, 'notes', $event)" placeholder="Optional" class="w-full input !px-2 !py-1 text-sm" />
                         </div>
-                        <button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">Return</button>
+                        <button type="submit" [disabled]="submitting()" class="btn-primary !px-3 !py-1.5">Return</button>
                       </form>
                     }
                   </li>
@@ -150,12 +150,12 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
         <section class="mt-8" aria-label="Equipment">
           <h2 class="text-xl font-semibold">Equipment ({{ filteredEquipment().length }} of {{ equipment().length }})</h2>
           <div class="mt-3 flex flex-wrap gap-3">
-            <input type="search" [(ngModel)]="searchTerm" placeholder="Search name, serial, type…" aria-label="Search equipment" class="rounded border border-slate-300 px-3 py-2" />
-            <select [(ngModel)]="filterCategory" aria-label="Filter by category" class="rounded border border-slate-300 px-3 py-2">
+            <input type="search" [(ngModel)]="searchTerm" placeholder="Search name, serial, type…" aria-label="Search equipment" class="input" />
+            <select [(ngModel)]="filterCategory" aria-label="Filter by category" class="input">
               <option value="">All categories</option>
               @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
             </select>
-            <select [(ngModel)]="filterStatus" aria-label="Filter by status" class="rounded border border-slate-300 px-3 py-2">
+            <select [(ngModel)]="filterStatus" aria-label="Filter by status" class="input">
               <option value="">All statuses</option>
               <option value="available">Available</option>
               <option value="checked_out">Checked out</option>
@@ -164,12 +164,12 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
               <option value="unavailable">Unavailable</option>
             </select>
           </div>
-          <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div class="mt-4 overflow-x-auto overflow-hidden rounded-2xl border border-white/[0.08] bg-[#171B1F] shadow-sm">
             <table class="w-full text-left text-sm">
-              <thead><tr class="border-b border-slate-200 text-slate-600"><th class="px-4 py-3">Name</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Serial</th><th class="px-4 py-3">Condition</th><th class="px-4 py-3">Location</th><th class="px-4 py-3">Status</th></tr></thead>
+              <thead><tr class="border-b border-white/[0.08] text-[#9AA3AD]"><th class="px-4 py-3">Name</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Serial</th><th class="px-4 py-3">Condition</th><th class="px-4 py-3">Location</th><th class="px-4 py-3">Status</th></tr></thead>
               <tbody>
                 @for (item of filteredEquipment(); track item.id) {
-                  <tr class="border-b border-slate-100 last:border-0">
+                  <tr class="border-b border-white/5 last:border-0">
                     <td class="px-4 py-3 font-medium">{{ item.name }}</td>
                     <td class="px-4 py-3">{{ item.category }}</td>
                     <td class="px-4 py-3">{{ item.item_type || '—' }}</td>
@@ -188,30 +188,30 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
           <section aria-label="Add equipment">
             <h2 class="text-xl font-semibold">Add equipment</h2>
             @if (!api.isStaff() || !api.currentUser()?.school) {
-              <p class="mt-3 text-sm text-slate-600">Staff with a school assigned can add equipment.</p>
+              <p class="mt-3 text-sm text-[#9AA3AD]">Staff with a school assigned can add equipment.</p>
             } @else {
-              <form class="mt-3 space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" (ngSubmit)="addEquipment()">
+              <form class="mt-3 space-y-3 panel p-4" (ngSubmit)="addEquipment()">
                 <div><label class="block text-sm font-medium" for="eq-name">Name</label>
-                  <input id="eq-name" name="name" required [(ngModel)]="equipmentForm.name" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                  <input id="eq-name" name="name" required [(ngModel)]="equipmentForm.name" class="mt-1 w-full input" /></div>
                 <div class="grid grid-cols-2 gap-3">
                   <div><label class="block text-sm font-medium" for="eq-category">Category</label>
-                    <select id="eq-category" name="category" [(ngModel)]="equipmentForm.category" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                    <select id="eq-category" name="category" [(ngModel)]="equipmentForm.category" class="mt-1 w-full input">
                       @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
                     </select></div>
                   <div><label class="block text-sm font-medium" for="eq-type">Type</label>
-                    <input id="eq-type" name="itemType" [(ngModel)]="equipmentForm.itemType" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                    <input id="eq-type" name="itemType" [(ngModel)]="equipmentForm.itemType" class="mt-1 w-full input" /></div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div><label class="block text-sm font-medium" for="eq-serial">Serial</label>
-                    <input id="eq-serial" name="serialNumber" [(ngModel)]="equipmentForm.serialNumber" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                    <input id="eq-serial" name="serialNumber" [(ngModel)]="equipmentForm.serialNumber" class="mt-1 w-full input" /></div>
                   <div><label class="block text-sm font-medium" for="eq-condition">Condition</label>
-                    <select id="eq-condition" name="condition" [(ngModel)]="equipmentForm.condition" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                    <select id="eq-condition" name="condition" [(ngModel)]="equipmentForm.condition" class="mt-1 w-full input">
                       @for (condition of conditions; track condition) { <option [value]="condition">{{ condition }}</option> }
                     </select></div>
                 </div>
                 <div><label class="block text-sm font-medium" for="eq-location">Storage location</label>
-                  <input id="eq-location" name="storageLocation" [(ngModel)]="equipmentForm.storageLocation" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
-                <button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">Add equipment</button>
+                  <input id="eq-location" name="storageLocation" [(ngModel)]="equipmentForm.storageLocation" class="mt-1 w-full input" /></div>
+                <button type="submit" [disabled]="submitting()" class="btn-primary">Add equipment</button>
               </form>
             }
           </section>
@@ -221,51 +221,51 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
             @if (repairTickets().length) {
               <ul class="mt-3 space-y-3">
                 @for (ticket of repairTickets(); track ticket.id) {
-                  <li class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                    <p class="font-medium">{{ ticket.issue }} <span class="text-slate-500">— {{ ticket.equipment_name }}</span></p>
-                    <p class="mt-1 text-sm text-slate-600">Reported {{ ticket.reported_at | date: 'mediumDate' }} by {{ ticket.reported_by_name || 'unknown' }} · priority: {{ ticket.priority }}@if (ticket.expected_return_date) { · expected back {{ ticket.expected_return_date | date: 'mediumDate' }} }</p>
-                    @if (ticket.description) { <p class="mt-1 text-sm text-slate-600">{{ ticket.description }}</p> }
+                  <li class="panel p-4">
+                    <p class="font-medium">{{ ticket.issue }} <span class="text-[#6B747E]">— {{ ticket.equipment_name }}</span></p>
+                    <p class="mt-1 text-sm text-[#9AA3AD]">Reported {{ ticket.reported_at | date: 'mediumDate' }} by {{ ticket.reported_by_name || 'unknown' }} · priority: {{ ticket.priority }}@if (ticket.expected_return_date) { · expected back {{ ticket.expected_return_date | date: 'mediumDate' }} }</p>
+                    @if (ticket.description) { <p class="mt-1 text-sm text-[#9AA3AD]">{{ ticket.description }}</p> }
                     @if (api.isStaff()) {
                       <form class="mt-3 flex items-end gap-2" (ngSubmit)="updateTicketStatus(ticket.id)">
                         <div><label class="block text-xs font-medium" [for]="'ticket-status-' + ticket.id">Status</label>
-                          <select [id]="'ticket-status-' + ticket.id" name="status" [ngModel]="ticketStatusDraft(ticket.id)" (ngModelChange)="updateTicketStatusDraft(ticket.id, $event)" class="rounded border border-slate-300 px-2 py-1 text-sm">
+                          <select [id]="'ticket-status-' + ticket.id" name="status" [ngModel]="ticketStatusDraft(ticket.id)" (ngModelChange)="updateTicketStatusDraft(ticket.id, $event)" class="input !px-2 !py-1 text-sm">
                             <option value="open">open</option>
                             <option value="in_progress">in_progress</option>
                             <option value="resolved">resolved</option>
                             <option value="closed">closed</option>
                           </select></div>
-                        <button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">Save</button>
+                        <button type="submit" [disabled]="submitting()" class="btn-primary !px-3 !py-1.5">Save</button>
                       </form>
                     } @else {
-                      <p class="mt-2 text-sm text-slate-600">Status: {{ ticket.status.replace('_', ' ') }}</p>
+                      <p class="mt-2 text-sm text-[#9AA3AD]">Status: {{ ticket.status.replace('_', ' ') }}</p>
                     }
                   </li>
                 }
               </ul>
             } @else {
-              <p class="mt-3 text-sm text-slate-600">No open repair tickets.</p>
+              <p class="mt-3 text-sm text-[#9AA3AD]">No open repair tickets.</p>
             }
             @if (api.isStaff()) {
-              <form class="mt-4 space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" (ngSubmit)="createRepair()">
+              <form class="mt-4 space-y-3 panel p-4" (ngSubmit)="createRepair()">
                 <h3 class="font-medium">Report a repair</h3>
                 <div><label class="block text-sm font-medium" for="rep-item">Equipment</label>
-                  <select id="rep-item" name="equipmentItemId" required [(ngModel)]="repairForm.equipmentItemId" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                  <select id="rep-item" name="equipmentItemId" required [(ngModel)]="repairForm.equipmentItemId" class="mt-1 w-full input">
                     <option value="">Select equipment…</option>
                     @for (item of equipment(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
                   </select></div>
                 <div><label class="block text-sm font-medium" for="rep-issue">Issue</label>
-                  <input id="rep-issue" name="issue" required [(ngModel)]="repairForm.issue" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                  <input id="rep-issue" name="issue" required [(ngModel)]="repairForm.issue" class="mt-1 w-full input" /></div>
                 <div class="grid grid-cols-2 gap-3">
                   <div><label class="block text-sm font-medium" for="rep-priority">Priority</label>
-                    <select id="rep-priority" name="priority" [(ngModel)]="repairForm.priority" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                    <select id="rep-priority" name="priority" [(ngModel)]="repairForm.priority" class="mt-1 w-full input">
                       @for (priority of priorities; track priority) { <option [value]="priority">{{ priority }}</option> }
                     </select></div>
                   <div><label class="block text-sm font-medium" for="rep-return">Expected return</label>
-                    <input id="rep-return" name="expectedReturnDate" type="date" [(ngModel)]="repairForm.expectedReturnDate" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                    <input id="rep-return" name="expectedReturnDate" type="date" [(ngModel)]="repairForm.expectedReturnDate" class="mt-1 w-full input" /></div>
                 </div>
                 <div><label class="block text-sm font-medium" for="rep-description">Description</label>
-                  <textarea id="rep-description" name="description" rows="2" [(ngModel)]="repairForm.description" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></textarea></div>
-                <button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">Create ticket</button>
+                  <textarea id="rep-description" name="description" rows="2" [(ngModel)]="repairForm.description" class="mt-1 w-full input"></textarea></div>
+                <button type="submit" [disabled]="submitting()" class="btn-primary">Create ticket</button>
               </form>
             }
           </section>
@@ -368,11 +368,11 @@ export class InventoryComponent implements OnInit {
 
   statusClass(status: EquipmentItem['current_status']): string {
     switch (status) {
-      case 'available': return 'bg-emerald-100 text-emerald-800';
-      case 'checked_out': return 'bg-sky-100 text-sky-800';
-      case 'overdue': return 'bg-red-100 text-red-800';
-      case 'in_repair': return 'bg-amber-100 text-amber-800';
-      case 'unavailable': return 'bg-slate-200 text-slate-700';
+      case 'available': return 'bg-emerald-500/15 text-emerald-400';
+      case 'checked_out': return 'bg-[#5B8CFF]/15 text-[#5B8CFF]';
+      case 'overdue': return 'bg-red-500/15 text-red-400';
+      case 'in_repair': return 'bg-amber-500/15 text-amber-400';
+      case 'unavailable': return 'bg-white/10 text-[#9AA3AD]';
     }
   }
 

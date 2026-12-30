@@ -3,5 +3,70 @@
 @tailwind utilities;
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-[#0B0D10] text-[#F2F4F6] antialiased;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-white/[0.08] bg-[#171B1F] p-5 shadow-sm;
+  }
+
+  .panel-title {
+    @apply text-xs font-semibold uppercase tracking-wider text-[#9AA3AD];
+  }
+
+  .kpi-value {
+    @apply text-3xl font-bold tracking-tight text-[#F2F4F6];
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+  .badge-blue {
+    @apply bg-[#5B8CFF]/15 text-[#5B8CFF];
+  }
+  .badge-green {
+    @apply bg-[#34D399]/15 text-[#34D399];
+  }
+  .badge-amber {
+    @apply bg-[#F59E0B]/15 text-[#F59E0B];
+  }
+  .badge-red {
+    @apply bg-[#F87171]/15 text-[#F87171];
+  }
+  .badge-pink {
+    @apply bg-[#EC4899]/15 text-[#EC4899];
+  }
+  .badge-grey {
+    @apply bg-white/10 text-[#9AA3AD];
+  }
+
+  .input {
+    @apply rounded-lg border border-white/10 bg-[#22282E] px-3 py-2 text-sm text-[#F2F4F6]
+      placeholder:text-[#6B747E] focus:border-[#5B8CFF]/60 focus:outline-none focus:ring-2 focus:ring-[#5B8CFF]/30;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#5B8CFF] px-4 py-2 text-sm
+      font-semibold text-white transition-colors hover:bg-[#4A7AF0] focus:outline-none focus:ring-2
+      focus:ring-[#5B8CFF]/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5
+      px-4 py-2 text-sm font-medium text-[#F2F4F6] transition-colors hover:bg-white/10 focus:outline-none
+      focus:ring-2 focus:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .link {
+    @apply font-medium text-[#5B8CFF] hover:underline;
+  }
+
+  .muted {
+    @apply text-[#9AA3AD];
+  }
+
+  .divider {
+    @apply border-t border-white/[0.08];
+  }
 }

@@ -15,9 +15,9 @@ import { SchoolYear, Student, StudentsService } from '../../core/students.servic
 
 const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'check', 'card', 'other'];
 const STATUS_STYLES: Record<string, string> = {
-  paid: 'bg-emerald-100 text-emerald-800',
-  partial: 'bg-amber-100 text-amber-800',
-  unpaid: 'bg-red-100 text-red-800',
+  paid: 'bg-emerald-500/15 text-emerald-400',
+  partial: 'bg-amber-500/15 text-amber-400',
+  unpaid: 'bg-red-500/15 text-red-400',
 };
 
 @Component({
@@ -27,80 +27,80 @@ const STATUS_STYLES: Record<string, string> = {
   template: `
     <main class="mx-auto max-w-6xl px-6 py-10">
       <h1 class="text-3xl font-bold tracking-tight">Fees</h1>
-      <p class="mt-2 text-slate-600">Assessments and recorded payments. Balances are derived from payments.</p>
+      <p class="mt-2 text-[#9AA3AD]">Assessments and recorded payments. Balances are derived from payments.</p>
       @if (loading()) {
-        <p class="mt-8 text-slate-500">Loading fees\u2026</p>
+        <p class="mt-8 text-[#6B747E]">Loading fees\u2026</p>
       } @else if (error()) {
-        <p class="mt-8 rounded bg-red-50 px-4 py-3 text-red-700" role="alert">{{ error() }}</p>
+        <p class="mt-8 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-red-400" role="alert">{{ error() }}</p>
       } @else {
         @if (notice()) {
-          <p class="mt-6 rounded bg-emerald-50 px-4 py-3 text-emerald-800" role="status">{{ notice() }}</p>
+          <p class="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-emerald-400" role="status">{{ notice() }}</p>
         }
         @if (summary(); as s) {
           <section class="mt-8 flex flex-wrap gap-3" aria-label="Fee totals">
-            <span class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">Assessed: <strong>{{ s.totals.assessed | currency }}</strong></span>
-            <span class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">Paid: <strong>{{ s.totals.paid | currency }}</strong></span>
-            <span class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">Outstanding: <strong>{{ s.totals.balance | currency }}</strong></span>
-            <span class="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">{{ s.totals.fees }} fees \u00b7 {{ s.totals.students }} students</span>
+            <span class="rounded-lg border border-white/[0.08] bg-[#171B1F] px-4 py-3 shadow-sm">Assessed: <strong>{{ s.totals.assessed | currency }}</strong></span>
+            <span class="rounded-lg border border-white/[0.08] bg-[#171B1F] px-4 py-3 shadow-sm">Paid: <strong>{{ s.totals.paid | currency }}</strong></span>
+            <span class="rounded-lg border border-white/[0.08] bg-[#171B1F] px-4 py-3 shadow-sm">Outstanding: <strong>{{ s.totals.balance | currency }}</strong></span>
+            <span class="rounded-lg border border-white/[0.08] bg-[#171B1F] px-4 py-3 shadow-sm">{{ s.totals.fees }} fees \u00b7 {{ s.totals.students }} students</span>
           </section>
         }
         @if (api.isStaff()) {
           <section class="mt-8 grid gap-8 lg:grid-cols-2">
-            <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-label="Add fee category">
+            <div class="panel p-4" aria-label="Add fee category">
               <h2 class="text-xl font-semibold">Add fee category</h2>
               <form class="mt-3 space-y-3" (ngSubmit)="createCategory()">
                 <div><label class="block text-sm font-medium" for="cat-name">Name</label>
-                  <input id="cat-name" name="categoryName" type="text" required [(ngModel)]="categoryForm.name" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                  <input id="cat-name" name="categoryName" type="text" required [(ngModel)]="categoryForm.name" class="mt-1 w-full input" /></div>
                 <div><label class="block text-sm font-medium" for="cat-desc">Description</label>
-                  <input id="cat-desc" name="categoryDescription" type="text" [(ngModel)]="categoryForm.description" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
-                <button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">Add category</button>
+                  <input id="cat-desc" name="categoryDescription" type="text" [(ngModel)]="categoryForm.description" class="mt-1 w-full input" /></div>
+                <button type="submit" [disabled]="submitting()" class="btn-primary">Add category</button>
               </form>
-              <ul class="mt-4 space-y-1 text-sm text-slate-600">
+              <ul class="mt-4 space-y-1 text-sm text-[#9AA3AD]">
                 @for (category of categories(); track category.id) { <li>{{ category.name }}@if (category.description) { \u2014 {{ category.description }} }</li> }
               </ul>
             </div>
-            <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-label="Assign fee">
+            <div class="panel p-4" aria-label="Assign fee">
               <h2 class="text-xl font-semibold">Assign fee</h2>
               <form class="mt-3 space-y-3" (ngSubmit)="createStudentFee()">
                 <div><label class="block text-sm font-medium" for="fee-student">Student</label>
-                  <select id="fee-student" name="feeStudentId" required [(ngModel)]="feeForm.studentId" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                  <select id="fee-student" name="feeStudentId" required [(ngModel)]="feeForm.studentId" class="mt-1 w-full input">
                     <option value="">Select a student\u2026</option>
                     @for (student of students(); track student.id) { <option [value]="student.id">{{ student.full_name }} ({{ student.grade }})</option> }
                   </select></div>
                 <div><label class="block text-sm font-medium" for="fee-category">Category</label>
-                  <select id="fee-category" name="feeCategoryId" required [(ngModel)]="feeForm.categoryId" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                  <select id="fee-category" name="feeCategoryId" required [(ngModel)]="feeForm.categoryId" class="mt-1 w-full input">
                     <option value="">Select a category\u2026</option>
                     @for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
                   </select></div>
                 <div><label class="block text-sm font-medium" for="fee-amount">Amount</label>
-                  <input id="fee-amount" name="feeAmount" type="number" step="0.01" min="0" required [(ngModel)]="feeForm.amount" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                  <input id="fee-amount" name="feeAmount" type="number" step="0.01" min="0" required [(ngModel)]="feeForm.amount" class="mt-1 w-full input" /></div>
                 <div><label class="block text-sm font-medium" for="fee-due">Due date</label>
-                  <input id="fee-due" name="feeDueDate" type="date" [(ngModel)]="feeForm.dueDate" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
-                <button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">Assign fee</button>
+                  <input id="fee-due" name="feeDueDate" type="date" [(ngModel)]="feeForm.dueDate" class="mt-1 w-full input" /></div>
+                <button type="submit" [disabled]="submitting()" class="btn-primary">Assign fee</button>
               </form>
             </div>
           </section>
-          <section class="mt-8 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-label="Record payment">
+          <section class="mt-8 panel p-4" aria-label="Record payment">
             <h2 class="text-xl font-semibold">Record payment</h2>
             <form class="mt-3 grid gap-3 sm:grid-cols-2" (ngSubmit)="recordPayment()">
               <div class="sm:col-span-2"><label class="block text-sm font-medium" for="pay-fee">Fee</label>
-                <select id="pay-fee" name="paymentFeeId" required [(ngModel)]="paymentForm.feeId" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                <select id="pay-fee" name="paymentFeeId" required [(ngModel)]="paymentForm.feeId" class="mt-1 w-full input">
                   <option value="">Select a fee\u2026</option>
                   @for (fee of studentFees(); track fee.id) {
                     <option [value]="fee.id">{{ fee.student_full_name }} \u2014 {{ fee.category_name }}: {{ fee.balance | currency }} due</option>
                   }
                 </select></div>
               <div><label class="block text-sm font-medium" for="pay-amount">Amount</label>
-                <input id="pay-amount" name="paymentAmount" type="number" step="0.01" min="0.01" required [(ngModel)]="paymentForm.amount" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                <input id="pay-amount" name="paymentAmount" type="number" step="0.01" min="0.01" required [(ngModel)]="paymentForm.amount" class="mt-1 w-full input" /></div>
               <div><label class="block text-sm font-medium" for="pay-method">Method</label>
-                <select id="pay-method" name="paymentMethod" [(ngModel)]="paymentForm.method" class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                <select id="pay-method" name="paymentMethod" [(ngModel)]="paymentForm.method" class="mt-1 w-full input">
                   @for (method of paymentMethods; track method) { <option [value]="method">{{ method }}</option> }
                 </select></div>
               <div><label class="block text-sm font-medium" for="pay-date">Date</label>
-                <input id="pay-date" name="paymentDate" type="date" [(ngModel)]="paymentForm.date" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
+                <input id="pay-date" name="paymentDate" type="date" [(ngModel)]="paymentForm.date" class="mt-1 w-full input" /></div>
               <div><label class="block text-sm font-medium" for="pay-reference">Reference (check #)</label>
-                <input id="pay-reference" name="paymentReference" type="text" [(ngModel)]="paymentForm.reference" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" /></div>
-              <div class="sm:col-span-2"><button type="submit" [disabled]="submitting()" class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">Record payment</button></div>
+                <input id="pay-reference" name="paymentReference" type="text" [(ngModel)]="paymentForm.reference" class="mt-1 w-full input" /></div>
+              <div class="sm:col-span-2"><button type="submit" [disabled]="submitting()" class="btn-primary">Record payment</button></div>
             </form>
           </section>
         }
@@ -108,14 +108,14 @@ const STATUS_STYLES: Record<string, string> = {
           <h2 class="text-xl font-semibold">Student fees ({{ studentFees().length }})</h2>
           <div class="mt-3 flex flex-wrap gap-2">
             @for (status of ['all', 'paid', 'partial', 'unpaid']; track status) {
-              <button type="button" (click)="setStatusFilter(status)" [class]="statusFilter() === status ? 'rounded-full bg-slate-900 px-3 py-1 text-sm font-medium text-white' : 'rounded-full border border-slate-300 bg-white px-3 py-1 text-sm'">{{ status }}</button>
+              <button type="button" (click)="setStatusFilter(status)" [class]="statusFilter() === status ? 'rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-[#F2F4F6]' : 'rounded-full border border-white/10 bg-[#171B1F] px-3 py-1 text-sm'">{{ status }}</button>
             }
           </div>
           <table class="mt-4 w-full text-left text-sm">
             <thead><tr class="border-b"><th class="py-2 pr-4">Student</th><th class="py-2 pr-4">Category</th><th class="py-2 pr-4">Year</th><th class="py-2 pr-4">Amount</th><th class="py-2 pr-4">Paid</th><th class="py-2 pr-4">Balance</th><th class="py-2 pr-4">Due</th><th class="py-2">Status</th></tr></thead>
             <tbody>
               @for (fee of filteredFees(); track fee.id) {
-                <tr class="border-b border-slate-100">
+                <tr class="border-b border-white/5">
                   <td class="py-2 pr-4">{{ fee.student_full_name }}</td>
                   <td class="py-2 pr-4">{{ fee.category_name }}</td>
                   <td class="py-2 pr-4">{{ fee.school_year_label }}</td>
@@ -133,10 +133,10 @@ const STATUS_STYLES: Record<string, string> = {
           <h2 class="text-xl font-semibold">Payments ({{ payments().length }})</h2>
           <ul class="mt-3 space-y-2">
             @for (payment of payments(); track payment.id) {
-              <li class="rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
+              <li class="panel p-3 text-sm">
                 {{ payment.student_name }} \u2014 {{ payment.category_name }}: {{ payment.amount | currency }} ({{ payment.method }}) on {{ payment.paid_at | date: 'mediumDate' }}@if (payment.reference) { \u00b7 ref {{ payment.reference }} }
               </li>
-            } @empty { <li class="text-slate-500">No payments recorded yet.</li> }
+            } @empty { <li class="text-[#6B747E]">No payments recorded yet.</li> }
           </ul>
         </section>
       }
@@ -198,7 +198,7 @@ export class FeesComponent implements OnInit {
   }
 
   protected statusStyle(status: string): string {
-    return STATUS_STYLES[status] ?? 'bg-slate-100 text-slate-700';
+    return STATUS_STYLES[status] ?? 'bg-[#171B1F]/10 text-[#9AA3AD]';
   }
 
   protected setStatusFilter(status: string): void {

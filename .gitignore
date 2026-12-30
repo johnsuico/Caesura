@@ -25,6 +25,10 @@ npm-cache/
 # User uploads served by Django in DEBUG only (music PDFs, see D28)
 media/
 
+# Local design references (uncommitted)
+design_ref/
+design_refs/
+
 # Docker / IDE / OS
 .DS_Store
 .idea/

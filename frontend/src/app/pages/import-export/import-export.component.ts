@@ -19,16 +19,16 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
   template: `
     <main class="mx-auto max-w-6xl px-6 py-10">
       <h1 class="text-3xl font-bold tracking-tight">Import / Export</h1>
-      <p class="mt-2 text-slate-600">
+      <p class="mt-2 text-[#9AA3AD]">
         Bulk-load students, inventory, and music from CSV, or download current data as CSV.
       </p>
 
       @if (!api.isStaff()) {
-        <p class="mt-8 rounded bg-amber-50 px-4 py-3 text-amber-800" role="status">
+        <p class="rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-amber-400" role="status">
           Staff only \u2014 sign in as a director or assistant to import or export data.
         </p>
       } @else {
-        <section class="mt-8 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-label="Import CSV">
+        <section class="mt-8 panel p-4" aria-label="Import CSV">
           <h2 class="text-xl font-semibold">Import</h2>
           <form class="mt-3 space-y-3" (ngSubmit)="preview()">
             <div class="grid gap-3 sm:grid-cols-2">
@@ -39,7 +39,7 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                   name="ieKind"
                   [(ngModel)]="kind"
                   (ngModelChange)="resetResults()"
-                  class="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+                  class="mt-1 w-full input"
                 >
                   @for (option of importKinds; track option) {
                     <option [value]="option">{{ option }}</option>
@@ -54,7 +54,7 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                   type="file"
                   accept=".csv,text/csv"
                   (change)="onFileSelected($event)"
-                  class="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 text-sm"
+                  class="mt-1 w-full input !py-1.5 text-sm"
                 />
               </div>
             </div>
@@ -62,7 +62,7 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
               <button
                 type="submit"
                 [disabled]="!file() || busy()"
-                class="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50"
+                class="btn-primary"
               >
                 Preview
               </button>
@@ -70,7 +70,7 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                 type="button"
                 [disabled]="!previewResult() || busy()"
                 (click)="commit()"
-                class="rounded border border-slate-300 px-4 py-2 font-medium hover:bg-slate-50 disabled:opacity-50"
+                class="btn-ghost"
               >
                 Commit {{ previewResult() ? '(' + previewResult()!.valid_rows + ' valid rows)' : '' }}
               </button>
@@ -78,16 +78,16 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
           </form>
 
           @if (error()) {
-            <p class="mt-4 rounded bg-red-50 px-4 py-3 text-red-700" role="alert">{{ error() }}</p>
+            <p class="mt-4 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-red-400" role="alert">{{ error() }}</p>
           }
           @if (notice()) {
-            <p class="mt-4 rounded bg-emerald-50 px-4 py-3 text-emerald-800" role="status">{{ notice() }}</p>
+            <p class="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-emerald-400" role="status">{{ notice() }}</p>
           }
 
           @if (previewResult(); as result) {
-            <div class="mt-6 border-t border-slate-100 pt-4">
+            <div class="mt-6 border-t border-white/5 pt-4">
               <h3 class="font-semibold">Preview \u2014 {{ result.kind }}</h3>
-              <p class="mt-1 text-sm text-slate-600">
+              <p class="mt-1 text-sm text-[#9AA3AD]">
                 {{ result.total_rows }} data rows \u00b7 {{ result.valid_rows }} valid \u00b7
                 {{ result.error_count }} error{{ result.error_count === 1 ? '' : 's' }}
                 @if (result.school) { \u00b7 school #{{ result.school }} }
@@ -97,7 +97,7 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                 <div class="mt-3 overflow-x-auto">
                   <table class="min-w-full text-sm">
                     <thead>
-                      <tr class="border-b border-slate-200 text-left text-slate-500">
+                      <tr class="border-b border-white/[0.08] text-left text-[#6B747E]">
                         <th class="py-1 pr-4 font-medium">Row</th>
                         <th class="py-1 pr-4 font-medium">Field</th>
                         <th class="py-1 pr-4 font-medium">Value</th>
@@ -106,11 +106,11 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                     </thead>
                     <tbody>
                       @for (err of result.errors; track err.row + '-' + err.field) {
-                        <tr class="border-b border-slate-100">
+                        <tr class="border-b border-white/5">
                           <td class="py-1 pr-4">{{ err.row }}</td>
                           <td class="py-1 pr-4">{{ err.field }}</td>
-                          <td class="py-1 pr-4 text-slate-600">{{ err.value ?? '' }}</td>
-                          <td class="py-1 text-red-700">{{ err.message }}</td>
+                          <td class="py-1 pr-4 text-[#9AA3AD]">{{ err.value ?? '' }}</td>
+                          <td class="py-1 text-red-400">{{ err.message }}</td>
                         </tr>
                       }
                     </tbody>
@@ -125,7 +125,7 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                 <div class="mt-2 overflow-x-auto">
                   <table class="min-w-full text-sm">
                     <thead>
-                      <tr class="border-b border-slate-200 text-left text-slate-500">
+                      <tr class="border-b border-white/[0.08] text-left text-[#6B747E]">
                         @for (column of previewColumns(result); track column) {
                           <th class="py-1 pr-4 font-medium">{{ column }}</th>
                         }
@@ -133,9 +133,9 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                     </thead>
                     <tbody>
                       @for (row of result.preview; track $index) {
-                        <tr class="border-b border-slate-100">
+                        <tr class="border-b border-white/5">
                           @for (column of previewColumns(result); track column) {
-                            <td class="py-1 pr-4 text-slate-700">{{ formatCell(row[column]) }}</td>
+                            <td class="py-1 pr-4 text-[#9AA3AD]">{{ formatCell(row[column]) }}</td>
                           }
                         </tr>
                       }
@@ -143,20 +143,20 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                   </table>
                 </div>
               } @else {
-                <p class="mt-4 text-sm text-slate-500">No valid rows to preview.</p>
+                <p class="mt-4 text-sm text-[#6B747E]">No valid rows to preview.</p>
               }
             </div>
           }
 
           @if (commitResult(); as result) {
-            <div class="mt-6 border-t border-slate-100 pt-4">
+            <div class="mt-6 border-t border-white/5 pt-4">
               <h3 class="font-semibold">Commit result \u2014 {{ result.kind }}</h3>
-              <p class="mt-1 text-sm text-slate-600">
+              <p class="mt-1 text-sm text-[#9AA3AD]">
                 {{ result.total_rows }} rows processed \u00b7 {{ result.created }} created \u00b7
                 {{ result.updated }} updated \u00b7 {{ result.skipped }} skipped
               </p>
               @if (result.errors.length) {
-                <p class="mt-2 text-sm text-slate-600">
+                <p class="mt-2 text-sm text-[#9AA3AD]">
                   {{ result.errors.length }} error{{ result.errors.length === 1 ? '' : 's' }} (see preview above for details).
                 </p>
               }
@@ -164,9 +164,9 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
           }
         </section>
 
-        <section class="mt-8 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-label="Export CSV">
+        <section class="mt-8 panel p-4" aria-label="Export CSV">
           <h2 class="text-xl font-semibold">Export</h2>
-          <p class="mt-1 text-sm text-slate-600">
+          <p class="mt-1 text-sm text-[#9AA3AD]">
             Downloads a CSV for your school. Attendance and fees exports include the current paid/balance figures.
           </p>
           <div class="mt-3 flex flex-wrap gap-3">
@@ -175,7 +175,7 @@ const EXPORT_KINDS: ExportKind[] = ['students', 'inventory', 'music', 'attendanc
                 type="button"
                 [disabled]="exporting() === option"
                 (click)="export(option)"
-                class="rounded border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
+                class="btn-ghost !text-sm"
               >
                 {{ exporting() === option ? 'Exporting\u2026' : 'Export ' + option }}
               </button>
