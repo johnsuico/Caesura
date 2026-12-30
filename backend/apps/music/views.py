@@ -1,5 +1,6 @@
 from django.db.models import Count
 from rest_framework import viewsets
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import IsDirectorOrAssistant
@@ -30,6 +31,8 @@ class MusicSelectionViewSet(StaffWriteViewSet):
         .all()
     )
     serializer_class = MusicSelectionSerializer
+    # Multipart so staff can attach score PDFs (D28); JSON/Form still work.
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = ["school", "grade_level", "publisher"]
     search_fields = ["title", "composer", "arranger", "publisher"]
 

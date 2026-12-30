@@ -22,6 +22,9 @@ npm-cache/
 # Local tooling (e.g. downloaded Node for frontend verification)
 .tools/
 
+# User uploads served by Django in DEBUG only (music PDFs, see D28)
+media/
+
 # Docker / IDE / OS
 .DS_Store
 .idea/

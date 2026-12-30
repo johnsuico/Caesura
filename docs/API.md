@@ -141,22 +141,27 @@ Export columns follow SPEC §5.8; fees reuses the derived
 attendance/fees are ordered by `starts_at`/`due_date` then last name, so
 exports can never drift from live data.
 
-## Music Library (Phase 1B Slice 4)
+## Music Library (Phase 1B Slice 4; PDF attachments in Phase 3 slice 2)
 
-Cataloging only — PDF attachments are deferred. `MusicSelection` (title,
-composer/arranger, grade level, duration, publisher, storage location) has
-`MusicPart` rows (instrument, copies, location). `Setlist` belongs to an
-`Event`; `SetlistItem` links a selection with an explicit performance
-`order`. Setlists are shared reference data, so any authenticated user may
-read; only staff write (see D21). Selections are unique by title only
-within a school (no uniqueness constraint), and a part is unique per
+`MusicSelection` (title, composer/arranger, grade level, duration,
+publisher, storage location) may carry an optional score `pdf_file`
+(PDF-only, 25 MB cap — see D28). Responses expose it as writable
+`pdf_file` plus read-only `pdf_filename` (basename or null) and
+request-relative `pdf_url` (`/media/...` or null). Uploads go through the
+existing selection endpoints as multipart POST/PATCH with a `pdf_file`
+field — no separate upload route. `MusicPart` rows (instrument, copies,
+location) attach to a selection. `Setlist` belongs to an `Event`;
+`SetlistItem` links a selection with an explicit performance `order`.
+Setlists are shared reference data, so any authenticated user may read;
+only staff write (see D21). Selections are unique by title only within a
+school (no uniqueness constraint), and a part is unique per
 (selection, instrument). `MusicSelection` responses include read-only
 nested `parts` and `part_count`; `Setlist` responses include `item_count`
 and the event title.
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
-| GET/POST | `/api/music-selections/` | Read: any authenticated user. Write: director/assistant | Filters: `school`, `grade_level`, `publisher`. Search: title, composer, arranger, publisher. |
+| GET/POST | `/api/music-selections/` | Read: any authenticated user. Write: director/assistant | Filters: `school`, `grade_level`, `publisher`. Search: title, composer, arranger, publisher. JSON or multipart; multipart `pdf_file` field attaches/replaces a selection's score PDF (PDF-only, ≤ 25 MB) via POST here or PATCH on the detail route. |
 | GET/POST | `/api/music-parts/` | Read: any authenticated user. Write: director/assistant | Filters: `selection`, `instrument`. Copies must be ≥ 1; one part per (selection, instrument). |
 | GET/POST | `/api/setlists/` | Read: any authenticated user. Write: director/assistant | Event must belong to the same school. Filters: `school`, `event`. Search: title, event title. |
 | GET/POST | `/api/setlist-items/` | Read: any authenticated user. Write: director/assistant | Selection must belong to the same school as the setlist; one item per (setlist, selection). Filters: `setlist`, `selection`, `order`. |

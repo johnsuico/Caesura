@@ -26,6 +26,9 @@ export interface MusicSelection {
   publisher: string;
   storage_location: string;
   notes: string;
+  pdf_file?: string | null;
+  pdf_filename?: string | null;
+  pdf_url?: string | null;
   part_count: number;
   parts: MusicPart[];
   created_at: string;
@@ -97,6 +100,13 @@ export class MusicService {
 
   createSelection(payload: MusicSelectionPayload): Observable<MusicSelection> {
     return this.http.post<MusicSelection>('/api/music-selections/', payload);
+  }
+
+  /** Attach (or replace) a selection's score PDF via multipart PATCH (D28). */
+  uploadPdf(selectionId: number, file: File): Observable<MusicSelection> {
+    const form = new FormData();
+    form.append('pdf_file', file, file.name);
+    return this.http.patch<MusicSelection>(`/api/music-selections/${selectionId}/`, form);
   }
 
   createPart(payload: { selection: number; instrument: string; copies: number; location?: string; notes?: string }): Observable<MusicPart> {

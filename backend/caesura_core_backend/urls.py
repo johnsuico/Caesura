@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from rest_framework.response import Response
@@ -27,3 +29,8 @@ urlpatterns = [
     path("api/", include("apps.dashboard.urls")),
     path("api/", include("apps.import_export.urls")),
 ]
+
+# Serve user uploads (music PDFs, D28) through Django in development only;
+# production deploys should serve MEDIA_URL from a real web server.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

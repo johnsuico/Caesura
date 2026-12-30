@@ -1,14 +1,16 @@
 """Music library (SPEC.md section 5.5, Phase 1B Slice 4).
 
-Cataloging only for this slice: ``MusicSelection`` (title, composer /
-arranger, grade level, duration, publisher, storage location), its
-``MusicPart`` rows (instrument, copies, location), and ``Setlist`` /
-``SetlistItem`` assignments to events. PDF attachments are deferred to a
-later slice. Setlist order is an explicit ``order`` field on the item,
-not a stored position counter that would drift on insert/delete.
+Cataloging: ``MusicSelection`` (title, composer / arranger, grade level,
+duration, publisher, storage location), its ``MusicPart`` rows
+(instrument, copies, location), and ``Setlist`` / ``SetlistItem``
+assignments to events. Since Phase 3 slice 2 (D28) a selection may also
+carry a score ``pdf_file`` (PDF-only, 25 MB cap enforced in the
+serializer); cataloging stays cataloging — no PDF parsing or indexing.
+Setlist order is an explicit ``order`` field on the item, not a stored
+position counter that would drift on insert/delete.
 """
 
-from django.core.validators import MinValueValidator
+from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 
 
@@ -31,6 +33,12 @@ class MusicSelection(models.Model):
     publisher = models.CharField(max_length=150, blank=True)
     storage_location = models.CharField(max_length=150, blank=True)
     notes = models.TextField(blank=True)
+    pdf_file = models.FileField(
+        upload_to="music_pdfs/%Y/%m/",
+        blank=True,
+        null=True,
+        validators=[FileExtensionValidator(allowed_extensions=["pdf"])],
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

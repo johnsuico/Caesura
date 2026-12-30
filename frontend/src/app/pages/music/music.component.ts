@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { Event, EventsService } from '../../core/events.service';
+import { Event as MusicEvent, EventsService } from '../../core/events.service';
 import {
   MusicPart,
   MusicSelection,
@@ -19,7 +19,7 @@ import {
   template: `
     <main class="mx-auto max-w-6xl px-6 py-10">
       <h1 class="text-3xl font-bold tracking-tight">Music Library</h1>
-      <p class="mt-2 text-slate-600">Selections, parts, and setlists. Cataloging only \u2014 PDF attachments are a later slice.</p>
+      <p class="mt-2 text-slate-600">Selections, parts, and setlists with PDF score attachments.</p>
       @if (loading()) {
         <p class="mt-8 text-slate-500">Loading music\u2026</p>
       } @else if (error()) {
@@ -108,6 +108,15 @@ import {
               <li class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                 <p class="font-semibold">{{ selection.title }}@if (selection.composer) { <span class="font-normal text-slate-600"> \u2014 {{ selection.composer }}</span> }</p>
                 <p class="mt-1 text-sm text-slate-600">@if (selection.grade_level) { Grade {{ selection.grade_level }} \u00b7 }@if (selection.duration_seconds) { {{ selection.duration_seconds }}s \u00b7 }@if (selection.publisher) { {{ selection.publisher }} \u00b7 }{{ selection.part_count }} parts@if (selection.storage_location) { \u00b7 {{ selection.storage_location }} }</p>
+                @if (selection.pdf_url) {
+                  <p class="mt-1 text-sm">PDF attached: <a [href]="selection.pdf_url" class="text-blue-700 underline">{{ selection.pdf_filename }}</a> (<a [href]="selection.pdf_url" class="text-blue-700 underline" download>Download</a>)</p>
+                }
+                @if (api.isStaff()) {
+                  <div class="mt-2">
+                    <label class="block text-xs font-medium text-slate-500" [for]="'pdf-' + selection.id">Attach PDF</label>
+                    <input [id]="'pdf-' + selection.id" type="file" accept=".pdf" [disabled]="uploadingPdf()" (change)="attachPdf(selection.id, $event)" class="mt-1 block text-sm" />
+                  </div>
+                }
                 @if (selection.parts.length) {
                   <ul class="mt-2 flex flex-wrap gap-2 text-sm">
                     @for (part of selection.parts; track part.id) {
@@ -145,10 +154,11 @@ export class MusicComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly submitting = signal(false);
+  protected readonly uploadingPdf = signal(false);
   protected readonly selections = signal<MusicSelection[]>([]);
   protected readonly setlists = signal<Setlist[]>([]);
   protected readonly setlistItems = signal<SetlistItem[]>([]);
-  protected readonly events = signal<Event[]>([]);
+  protected readonly events = signal<MusicEvent[]>([]);
 
   protected readonly selectionForm = {
     title: '', composer: '', gradeLevel: '' as string | number, durationSeconds: '' as string | number,
@@ -183,6 +193,30 @@ export class MusicComponent implements OnInit {
 
   protected itemsFor(setlistId: number): SetlistItem[] {
     return this.setlistItems().filter((item) => item.setlist === setlistId).sort((a, b) => a.order - b.order);
+  }
+
+  /** Attach (or replace) a selection's score PDF; staff-only in the UI and
+   *  enforced server-side (D28). */
+  protected attachPdf(selectionId: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) { return; }
+    this.uploadingPdf.set(true);
+    this.musicService.uploadPdf(selectionId, file).subscribe({
+      next: (selection) => {
+        this.selections.update((list) =>
+          list.map((s) => (s.id === selection.id ? { ...s, ...selection } : s)),
+        );
+        this.notice.set(`PDF "${selection.pdf_filename ?? file.name}" attached to "${selection.title}".`);
+        this.uploadingPdf.set(false);
+        input.value = '';
+      },
+      error: () => {
+        this.error.set('Could not attach the PDF (PDF files only, 25 MB max).');
+        this.uploadingPdf.set(false);
+        input.value = '';
+      },
+    });
   }
 
   protected createSelection(): void {

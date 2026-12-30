@@ -1,12 +1,18 @@
+import os
+import tempfile
 from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.utils import timezone
+from rest_framework import serializers
 from rest_framework.test import APITestCase
 
 from apps.events.models import Event
 from apps.music.models import MusicPart, MusicSelection, Setlist, SetlistItem
+from apps.music.serializers import MusicSelectionSerializer
 from apps.schools.models import School, SchoolYear
 
 User = get_user_model()
@@ -143,3 +149,168 @@ class MusicAPITests(APITestCase):
         self.assertEqual(resp.data["results"][0]["title"], "Crimson Tide")
         resp = self.client.get("/api/music-selections/?search=zzz-no-match")
         self.assertEqual(resp.data["count"], 0)
+
+
+class MusicPdfAttachmentTests(APITestCase):
+    """PDF attachments on MusicSelection (Phase 3 slice 2, D28).
+
+    Uploads are redirected to a temporary MEDIA_ROOT so no test file is
+    ever written into the real backend/media directory; TemporaryDirectory
+    cleans everything up afterwards.
+    """
+
+    def setUp(self):
+        self.school = School.objects.create(name="Test High", short_name="TEST")
+        self.director = User.objects.create_user(
+            username="dir",
+            email="dir@test.local",
+            password="pw12345678",
+            first_name="Di",
+            last_name="Rektor",
+            role=User.Role.DIRECTOR,
+            school=self.school,
+        )
+        self.parent = User.objects.create_user(
+            username="parent",
+            email="parent@test.local",
+            password="pw12345678",
+            first_name="Pat",
+            last_name="Guardian",
+            role=User.Role.PARENT,
+            school=self.school,
+        )
+        self.selection = MusicSelection.objects.create(
+            school=self.school, title="Crimson Tide", composer="Martha Shaw"
+        )
+        media_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(media_tmp.cleanup)
+        media_override = override_settings(MEDIA_ROOT=media_tmp.name)
+        media_override.enable()
+        self.addCleanup(media_override.disable)
+
+    @staticmethod
+    def _pdf_upload(name="score.pdf", content=b"%PDF-1.4 fake score", content_type="application/pdf"):
+        return SimpleUploadedFile(name, content, content_type=content_type)
+
+    def test_staff_can_upload_pdf_via_multipart_post(self):
+        self.client.force_authenticate(self.director)
+        resp = self.client.post(
+            "/api/music-selections/",
+            {
+                "school": self.school.id,
+                "title": "Fanfare for a File",
+                "pdf_file": self._pdf_upload(),
+            },
+            format="multipart",
+        )
+        self.assertEqual(resp.status_code, 201, resp.content)
+        self.assertEqual(resp.data["pdf_filename"], "score.pdf")
+        self.assertTrue(resp.data["pdf_url"].startswith("/media/music_pdfs/"))
+        self.assertTrue(resp.data["pdf_url"].endswith("score.pdf"))
+        selection = MusicSelection.objects.get(pk=resp.data["id"])
+        self.assertTrue(selection.pdf_file.name.endswith("score.pdf"))
+        self.assertTrue(os.path.exists(selection.pdf_file.path))
+        # The stored file is readable back through the API.
+        resp = self.client.get(f"/api/music-selections/{selection.pk}/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["pdf_filename"], "score.pdf")
+
+    def test_non_pdf_extension_rejected(self):
+        self.client.force_authenticate(self.director)
+        resp = self.client.post(
+            "/api/music-selections/",
+            {
+                "school": self.school.id,
+                "title": "Not a PDF",
+                "pdf_file": self._pdf_upload(name="score.txt", content=b"just text"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(resp.status_code, 400, resp.content)
+        self.assertIn("pdf_file", resp.data)
+        self.assertFalse(MusicSelection.objects.filter(title="Not a PDF").exists())
+
+    def test_non_pdf_content_type_rejected(self):
+        # A .pdf extension but a non-PDF declared content type: the
+        # serializer's content-type check must catch what the extension
+        # validator lets through.
+        self.client.force_authenticate(self.director)
+        resp = self.client.post(
+            "/api/music-selections/",
+            {
+                "school": self.school.id,
+                "title": "Disguised",
+                "pdf_file": self._pdf_upload(name="score.pdf", content=b"<html>", content_type="text/html"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(resp.status_code, 400, resp.content)
+        self.assertIn("pdf_file", resp.data)
+
+    def test_oversized_pdf_rejected_by_serializer_validation(self):
+        # Unit-test the size cap without allocating a real 26 MB upload:
+        # a stand-in file object whose size attribute exceeds 25 MB.
+        class FakeOversizedFile:
+            name = "huge.pdf"
+            content_type = "application/pdf"
+            size = 26 * 1024 * 1024
+
+        serializer = MusicSelectionSerializer()
+        with self.assertRaises(serializers.ValidationError) as ctx:
+            serializer.validate_pdf_file(FakeOversizedFile())
+        # Make sure it is the size complaint, not some unrelated failure.
+        self.assertIn("25 MB", str(ctx.exception))
+
+        # Exactly at the cap is fine.
+        class FakeAtLimitFile:
+            name = "limit.pdf"
+            content_type = "application/pdf"
+            size = 25 * 1024 * 1024
+
+        self.assertIs(serializer.validate_pdf_file(FakeAtLimitFile()).name, "limit.pdf")
+
+    def test_parent_cannot_upload_pdf(self):
+        self.client.force_authenticate(self.parent)
+        resp = self.client.patch(
+            f"/api/music-selections/{self.selection.pk}/",
+            {"pdf_file": self._pdf_upload()},
+            format="multipart",
+        )
+        self.assertEqual(resp.status_code, 403)
+        self.selection.refresh_from_db()
+        self.assertFalse(self.selection.pdf_file)
+
+    def test_staff_can_attach_pdf_via_multipart_patch(self):
+        self.client.force_authenticate(self.director)
+        resp = self.client.patch(
+            f"/api/music-selections/{self.selection.pk}/",
+            {"pdf_file": self._pdf_upload(name="halftime.pdf")},
+            format="multipart",
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.assertEqual(resp.data["pdf_filename"], "halftime.pdf")
+        self.selection.refresh_from_db()
+        self.assertTrue(self.selection.pdf_file.name.endswith("halftime.pdf"))
+        self.assertTrue(os.path.exists(self.selection.pdf_file.path))
+
+    def test_json_create_still_works_without_pdf_file(self):
+        self.client.force_authenticate(self.director)
+        resp = self.client.post(
+            "/api/music-selections/",
+            {"school": self.school.id, "title": "JSON Only"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201, resp.content)
+        self.assertIsNone(resp.data["pdf_file"])
+        self.assertIsNone(resp.data["pdf_filename"])
+        self.assertIsNone(resp.data["pdf_url"])
+
+    def test_read_response_shape_unchanged_for_selection_without_pdf(self):
+        # Existing fields keep working; pdf_* are simply null.
+        self.client.force_authenticate(self.parent)
+        resp = self.client.get("/api/music-selections/")
+        self.assertEqual(resp.status_code, 200)
+        row = resp.data["results"][0]
+        self.assertEqual(row["title"], "Crimson Tide")
+        self.assertEqual(row["part_count"], 0)
+        self.assertIsNone(row["pdf_url"])
