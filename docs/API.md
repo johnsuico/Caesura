@@ -1,4 +1,4 @@
-# Caesura Core API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–6)
+# Caesura Core API (Phase 0 + Phase 1A inventory + Phase 1B Slices 1–7)
 
 Base URL: `http://localhost:8000` locally, or the `backend` service in Docker Compose.
 Auth: JWT bearer token from `POST /api/auth/token/`. All endpoints except
@@ -106,6 +106,40 @@ outstanding fees 5) while `overdue_checkouts.count` and
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | GET | `/api/dashboard/` | Any authenticated user | `school`/`school_year` (or `null`), `generated_at`, `today` (`date` + `events`), `upcoming_games`, `overdue_checkouts` (`count` + `items`), `pending_repairs` (`count` + `items`), `fees_outstanding` (`totals` + `by_status` + `outstanding`) or `null`, `recent_announcements`. Unauthenticated requests return 401. |
+
+## Import & Export (Phase 1B Slice 7)
+
+Model-less CSV bulk operations for staff (D26). `preview` and `commit` share
+one parser/validator; `commit` re-validates server-side and upserts only the
+valid rows inside a single transaction. Imports never create
+`StudentEnsemble` rows (membership stays per-school-year, D16). All four
+endpoints are staff-only: unauthenticated → 401, parent/student → 403.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/import-export/templates/?kind=<students\|inventory\|music>` | director/assistant | The CSV contract for one kind: `fields` (`name`, `required`, `aliases`, `example`) plus a `sample_csv`. Unknown or missing `kind` → 400. |
+| POST | `/api/import-export/preview/` | director/assistant | Multipart `kind`, `file`, optional `school` (school id). Pure dry run — no DB writes. Returns `total_rows`, `valid_rows`, `error_count`, per-row `errors` (`row`, `field`, `message`, `value`; row numbers are 1-based with the header as row 1), and up to 50 normalized valid `preview` rows. Missing file / unknown kind / empty or header-less CSV → 400; upload > 5 MB → 413. |
+| POST | `/api/import-export/commit/` | director/assistant | Same fields. Re-validates, then atomically upserts only the valid rows. Returns `total_rows`, `created`, `updated`, `skipped` (unique error row numbers), and `errors`. `created + updated + skipped = total_rows`; a matched existing record counts as `updated` even when nothing changed. |
+| GET | `/api/import-export/export/?kind=<students\|inventory\|music\|attendance\|fees>` | director/assistant | `text/csv` attachment (`Content-Disposition: attachment; filename="caesura-<kind>-<date>.csv"`, UTF-8 with BOM). Defaults to the caller's school; `?school=<id>` overrides (400 if unknown). `?school_year=<id>` filters attendance (event's year) and fees (fee's year) exports — the year must belong to the school, else 400. Not paginated. |
+
+Header auto-detection: BOM is stripped, headers are lowercased and stripped of
+non-alphanumerics, and per-kind alias maps normalize spellings (`First Name` →
+`first_name`, `DOB` → `date_of_birth`, …). Unrecognized columns are ignored;
+duplicate normalized headers → 400. Values are lenient where unambiguous
+(grades accept `"9"`/`"9th"`/`"Grade 9"`, durations accept plain seconds or
+`mm:ss`, booleans accept `true`/`1`/`yes`/…) but every row is validated and
+all errors for a row are collected at once.
+
+Upsert keys: students by `(school, email)` when email is non-blank, else
+`(school, first_name, last_name, grade)`; inventory by `(school, serial_number)`
+when a serial is set, else `(school, name, category)`; music by
+`(school, title, composer)` (blank matches blank only) — rows carrying an
+instrument are part rows and upsert `MusicPart` by `(selection, instrument)`.
+
+Export columns follow SPEC §5.8; fees reuses the derived
+`StudentFee.total_paid()`/`balance`/`fee_status` and `SchoolYear.label`, and
+attendance/fees are ordered by `starts_at`/`due_date` then last name, so
+exports can never drift from live data.
 
 ## Music Library (Phase 1B Slice 4)
 

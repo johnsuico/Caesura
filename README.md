@@ -2,7 +2,7 @@
 
 **Open source marching band management.** One place for students, rehearsals, games, instruments, uniforms, music, fees, and announcements — built for marching season, with your data always exportable and self-hostable.
 
-> Status: **Phase 1B Slice 6 — Dashboard** on top of Slices 1–5 (students/ensembles, events & attendance, fees, music library, announcements). The home page now aggregates today's events/call times, upcoming games, overdue checkouts, pending repairs, current-year fees outstanding, and recent announcements — each section scoped by its own rules. See [`SPEC.md`](SPEC.md) for the full product spec.
+> Status: **Phase 1B Slice 7 — CSV Import & Export** on top of Slices 1–6 (students/ensembles, events & attendance, fees, music library, announcements, dashboard). Staff can now bulk-load students, inventory, and music from CSV with preview-then-commit upserts, and export students, inventory, music, attendance, and fees as CSV. See [`SPEC.md`](SPEC.md) for the full product spec.
 
 ## Quick start (Docker)
 
@@ -53,15 +53,15 @@ npm start    # http://localhost:4200, /api proxied to the backend
 ## Tests
 
 ```bash
-cd backend && python manage.py test   # 80 tests covering auth, schools, students, ensembles, events, fees, inventory, music, announcements, dashboard
+cd backend && python manage.py test   # 115 tests covering auth, schools, students, ensembles, events, fees, inventory, music, announcements, dashboard, import/export
 ```
 
 ## Project layout
 
 ```
 backend/     Django 5 + DRF (API-first), PostgreSQL in Docker, SQLite locally
-  apps/     accounts, schools, students, inventory, ensembles, events, fees, music, announcements, dashboard
-frontend/    Angular 19 (standalone + signals) + Tailwind CSS (dashboard home, login, inventory checkout, students & ensembles, events & attendance, fees, music library, announcements screens)
+  apps/     accounts, schools, students, inventory, ensembles, events, fees, music, announcements, dashboard, import_export
+frontend/    Angular 19 (standalone + signals) + Tailwind CSS (dashboard home, login, inventory checkout, students & ensembles, events & attendance, fees, music library, announcements, import/export screens)
 scripts/     One-command demo reset (PowerShell + bash)
 docs/        DECISIONS.md, API.md
 ```

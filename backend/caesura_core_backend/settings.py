@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.fees",
     "apps.announcements",
     "apps.dashboard",
+    "apps.import_export",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

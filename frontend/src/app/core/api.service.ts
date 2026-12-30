@@ -2,6 +2,49 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
+export type ImportKind = 'students' | 'inventory' | 'music';
+export type ExportKind = ImportKind | 'attendance' | 'fees';
+
+export interface ImportTemplateField {
+  name: string;
+  required: boolean;
+  aliases: string[];
+  example: string;
+}
+
+export interface ImportTemplatesResponse {
+  kind: ImportKind;
+  fields: ImportTemplateField[];
+  sample_csv: string;
+}
+
+export interface ImportErrorRow {
+  row: number;
+  field: string;
+  message: string;
+  value: string | null;
+}
+
+export interface ImportPreviewResponse {
+  kind: ImportKind;
+  school: number | null;
+  total_rows: number;
+  valid_rows: number;
+  error_count: number;
+  errors: ImportErrorRow[];
+  preview: Record<string, unknown>[];
+}
+
+export interface ImportCommitResponse {
+  kind: ImportKind;
+  school: number | null;
+  total_rows: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: ImportErrorRow[];
+}
+
 export interface HealthResponse {
   status: string;
   service: string;
@@ -106,5 +149,39 @@ export class ApiService {
 
   isStaff(): boolean {
     return this.role() === 'director' || this.role() === 'assistant';
+  }
+
+  // --- Import & Export (Phase 1B Slice 7, SPEC section 5.8) ---
+
+  importTemplates(kind: ImportKind): Observable<ImportTemplatesResponse> {
+    return this.http.get<ImportTemplatesResponse>('/api/import-export/templates/', {
+      params: { kind },
+    });
+  }
+
+  /** POST a CSV for dry-run validation. Never writes to the database. */
+  importExportPreview(kind: ImportKind, file: File, school?: number): Observable<ImportPreviewResponse> {
+    const form = new FormData();
+    form.append('kind', kind);
+    form.append('file', file);
+    if (school) form.append('school', String(school));
+    return this.http.post<ImportPreviewResponse>('/api/import-export/preview/', form);
+  }
+
+  /** POST a CSV to upsert only the valid rows (atomic, server-side re-validation). */
+  importExportCommit(kind: ImportKind, file: File, school?: number): Observable<ImportCommitResponse> {
+    const form = new FormData();
+    form.append('kind', kind);
+    form.append('file', file);
+    if (school) form.append('school', String(school));
+    return this.http.post<ImportCommitResponse>('/api/import-export/commit/', form);
+  }
+
+  /** Download a CSV export as a blob; the caller triggers the browser download. */
+  exportCsv(kind: ExportKind, school?: number, schoolYear?: number): Observable<Blob> {
+    const params: Record<string, string> = { kind };
+    if (school) params['school'] = String(school);
+    if (schoolYear) params['school_year'] = String(schoolYear);
+    return this.http.get('/api/import-export/export/', { params, responseType: 'blob' });
   }
 }

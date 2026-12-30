@@ -7,6 +7,7 @@ import { EventsComponent } from './pages/events/events.component';
 import { FeesComponent } from './pages/fees/fees.component';
 import { MusicComponent } from './pages/music/music.component';
 import { AnnouncementsComponent } from './pages/announcements/announcements.component';
+import { ImportExportComponent } from './pages/import-export/import-export.component';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
@@ -18,5 +19,6 @@ export const routes: Routes = [
   { path: 'fees', component: FeesComponent, title: 'Fees \u2014 Caesura Core', canActivate: [authGuard] },
   { path: 'music', component: MusicComponent, title: 'Music Library \u2014 Caesura Core', canActivate: [authGuard] },
   { path: 'announcements', component: AnnouncementsComponent, title: 'Announcements \u2014 Caesura Core', canActivate: [authGuard] },
+  { path: 'import-export', component: ImportExportComponent, title: 'Import / Export \u2014 Caesura Core', canActivate: [authGuard] },
   { path: '**', redirectTo: '' },
 ];

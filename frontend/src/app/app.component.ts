@@ -18,6 +18,9 @@ import { ApiService } from './core/api.service';
           <a routerLink="/fees" class="text-sm font-medium text-slate-700 hover:text-slate-900">Fees</a>
           <a routerLink="/music" class="text-sm font-medium text-slate-700 hover:text-slate-900">Music</a>
           <a routerLink="/announcements" class="text-sm font-medium text-slate-700 hover:text-slate-900">Announcements</a>
+          @if (api.isStaff()) {
+            <a routerLink="/import-export" class="text-sm font-medium text-slate-700 hover:text-slate-900">Import / Export</a>
+          }
           <span class="ml-auto text-sm text-slate-600">
             {{ api.currentUser()?.full_name || api.currentUser()?.username || 'Signed in' }}
             @if (api.currentUser(); as user) { <span class="text-slate-400">({{ user.role }})</span> }
