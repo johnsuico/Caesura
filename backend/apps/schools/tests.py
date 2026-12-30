@@ -1,5 +1,16 @@
+import io
+
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import TestCase
 from rest_framework.test import APITestCase
+
+from apps.schools.management.commands.seed_demo import (
+    DEMO_EMAIL_DOMAIN,
+    DEMO_PASSWORD,
+    DEMO_STUDENTS,
+)
+from apps.students.models import Student
 
 User = get_user_model()
 
@@ -52,3 +63,44 @@ class SchoolAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(dup.status_code, 400)
+
+
+class SeedDemoTests(TestCase):
+    """seed_demo must be idempotent and repair stale demo passwords (D30).
+
+    Runs against the test DB via Django's transactional rollback; each test
+    is independent of execution order.
+    """
+
+    def run_seed(self):
+        call_command("seed_demo", stdout=io.StringIO())
+
+    def test_seed_demo_resets_existing_demo_password(self):
+        stale = User.objects.create_user(
+            username="director",
+            email="director@demo.caesura-core",
+            password="old-wrong-password",
+            first_name="Stale",
+            last_name="Director",
+            role=User.Role.DIRECTOR,
+        )
+        self.run_seed()
+        stale.refresh_from_db()
+        self.assertTrue(stale.check_password(DEMO_PASSWORD))
+        self.assertFalse(stale.check_password("old-wrong-password"))
+
+    def test_seed_demo_idempotent_and_creates_all_demo_users(self):
+        self.run_seed()
+        self.run_seed()
+        demo_users = User.objects.filter(email__endswith=DEMO_EMAIL_DOMAIN)
+        self.assertEqual(demo_users.count(), 4)
+        for user in demo_users:
+            self.assertTrue(user.check_password(DEMO_PASSWORD), user.email)
+
+    def test_seed_demo_does_not_duplicate_students(self):
+        self.run_seed()
+        after_first = Student.objects.filter(school__short_name="RIVERBEND").count()
+        self.run_seed()
+        after_second = Student.objects.filter(school__short_name="RIVERBEND").count()
+        self.assertEqual(after_first, len(DEMO_STUDENTS))
+        self.assertEqual(after_second, after_first)

@@ -148,9 +148,11 @@ class Command(BaseCommand):
                     "school": school,
                 },
             )
-            if created:
-                user.set_password(DEMO_PASSWORD)
-                user.save()
+            # Always (re)set the demo password (D30): an existing user can
+            # carry a stale hash from an earlier seed run or a password/domain
+            # change, so repair it on every run instead of only on creation.
+            user.set_password(DEMO_PASSWORD)
+            user.save(update_fields=["password"])
             users[username] = user
             self.stdout.write(f"  user {email} ({role}) {'created' if created else 'exists'}")
 
