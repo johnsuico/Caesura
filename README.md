@@ -56,6 +56,8 @@ npm start    # http://localhost:4200, /api proxied to the backend
 cd backend && python manage.py test   # 115 tests covering auth, schools, students, ensembles, events, fees, inventory, music, announcements, dashboard, import/export
 ```
 
+CI (`.github/workflows/ci.yml`) runs the same commands — the full backend test suite plus `makemigrations --check --dry-run`, and `npm ci && npm run build` for the frontend — on every push and pull request to `main`.
+
 ## Project layout
 
 ```
