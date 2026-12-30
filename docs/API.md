@@ -10,7 +10,7 @@ and `GET /api/health/` require authentication.
 | Method | Path | Auth / Role | Description |
 |--------|------|-------------|-------------|
 | GET | `/api/health/` | Public | Health check |
-| POST | `/api/auth/register/` | Public* | Create a user (any role, Phase 0 only — see DECISIONS D8) |
+| POST | `/api/auth/register/` | Public* | Create a user; `role` may **not** be `director` (400) — directors are created via seed/admin only (see DECISIONS D31) |
 | POST | `/api/auth/token/` | Public | Exchange username/password for access + refresh tokens |
 | POST | `/api/auth/token/refresh/` | Public | Refresh an access token |
 | GET, PATCH | `/api/auth/me/` | Authenticated | Current user profile |

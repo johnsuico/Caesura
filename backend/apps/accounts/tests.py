@@ -9,17 +9,72 @@ class AuthAPITests(APITestCase):
         resp = self.client.post(
             "/api/auth/register/",
             {
-                "username": "newdir",
-                "email": "newdir@test.local",
+                "username": "newpar",
+                "email": "newpar@test.local",
                 "password": "password123",
                 "first_name": "New",
+                "last_name": "Parent",
+                "role": "parent",
+            },
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201)
+        user = User.objects.get(username="newpar")
+        self.assertEqual(user.role, User.Role.PARENT)
+
+    def test_register_rejects_director_role(self):
+        # D31: director is not a publicly registrable role.
+        before = User.objects.count()
+        resp = self.client.post(
+            "/api/auth/register/",
+            {
+                "username": "evil",
+                "email": "evil@test.local",
+                "password": "password123",
+                "first_name": "Evil",
                 "last_name": "Director",
                 "role": "director",
             },
             format="json",
         )
-        self.assertEqual(resp.status_code, 201)
-        self.assertTrue(User.objects.filter(username="newdir").exists())
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(User.objects.filter(username="evil").exists())
+        self.assertEqual(User.objects.count(), before)
+
+    def test_register_allows_assistant_parent_student(self):
+        # D31: every non-director role remains publicly registrable.
+        for role in ("assistant", "parent", "student"):
+            with self.subTest(role=role):
+                resp = self.client.post(
+                    "/api/auth/register/",
+                    {
+                        "username": f"ok-{role}",
+                        "email": f"ok-{role}@test.local",
+                        "password": "password123",
+                        "first_name": "Ok",
+                        "last_name": role.title(),
+                        "role": role,
+                    },
+                    format="json",
+                )
+                self.assertEqual(resp.status_code, 201)
+
+    def test_register_rejects_unknown_role(self):
+        # ChoiceField guard: roles outside User.Role.values are rejected.
+        resp = self.client.post(
+            "/api/auth/register/",
+            {
+                "username": "super",
+                "email": "super@test.local",
+                "password": "password123",
+                "first_name": "Su",
+                "last_name": "Per",
+                "role": "superuser",
+            },
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(User.objects.filter(username="super").exists())
 
     def test_register_rejects_short_password(self):
         resp = self.client.post(

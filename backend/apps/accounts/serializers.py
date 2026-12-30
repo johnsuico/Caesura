@@ -53,6 +53,15 @@ class RegisterSerializer(serializers.ModelSerializer):
             "school",
         ]
 
+    def validate_role(self, value):
+        # Director accounts cannot be created via public registration (D31);
+        # they are created only by seed_demo or an administrator.
+        if value == User.Role.DIRECTOR:
+            raise serializers.ValidationError(
+                "Director accounts cannot be created via public registration."
+            )
+        return value
+
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
 
