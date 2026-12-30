@@ -14,6 +14,7 @@ and `GET /api/health/` require authentication.
 | POST | `/api/auth/token/` | Public | Exchange username/password for access + refresh tokens |
 | POST | `/api/auth/token/refresh/` | Public | Refresh an access token |
 | GET, PATCH | `/api/auth/me/` | Authenticated | Current user profile |
+| GET, POST | `/api/auth/users/` | Director | Staff management (see DECISIONS D32). POST creates a user (any role, **including** `director`); the `school` is forced from the calling director and any `school` in the body is ignored — a director without a school gets 400. GET lists users of the caller's school only. First-director bootstrap: `python manage.py createschool --name ... --username ... --email ... --password ...` |
 | GET, POST | `/api/schools/` | Read: any authed · Write: director | Schools |
 | GET, POST | `/api/school-years/` | Read: any authed · Write: director | School years (`?school=<id>`) |
 | GET, POST | `/api/students/` | Read: scoped (see below) · Write: director/assistant | Students; filter by `grade`, `instrument`, `section`, `school`, `ensemble`, `school_year`, `search`. Includes nested `guardian_contacts` and richer fields (`date_of_birth`, `address`, emergency contact, `notes`). |

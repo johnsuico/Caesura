@@ -75,6 +75,16 @@ export interface RefreshResponse {
   refresh: string;
 }
 
+export interface CreateUserPayload {
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  phone?: string;
+  password: string;
+  role: string;
+}
+
 /** Thin client over the Caesura Core REST API. Base URL is /api (proxied in dev). */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -149,6 +159,22 @@ export class ApiService {
 
   isStaff(): boolean {
     return this.role() === 'director' || this.role() === 'assistant';
+  }
+
+  isDirector(): boolean {
+    return this.role() === 'director';
+  }
+
+  // --- Admin user management (Phase 3, DECISIONS D32) ---
+
+  /** Director-only: create a user (any role, including director) in the caller's school. */
+  createUser(payload: CreateUserPayload): Observable<UserProfile> {
+    return this.http.post<UserProfile>('/api/auth/users/', payload);
+  }
+
+  /** Director-only: list users of the caller's school. */
+  listUsers(): Observable<UserProfile[]> {
+    return this.http.get<UserProfile[]>('/api/auth/users/');
   }
 
   // --- Import & Export (Phase 1B Slice 7, SPEC section 5.8) ---

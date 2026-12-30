@@ -70,3 +70,14 @@ body {
     @apply border-t border-white/[0.08];
   }
 }
+
+@layer utilities {
+  .nav-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}

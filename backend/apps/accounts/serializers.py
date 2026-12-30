@@ -66,6 +66,41 @@ class RegisterSerializer(serializers.ModelSerializer):
         return User.objects.create_user(**validated_data)
 
 
+class AdminCreateUserSerializer(serializers.ModelSerializer):
+    """Admin-only user creation (D32): the director role IS allowed here.
+
+    Deliberately a separate serializer from ``RegisterSerializer`` so the D31
+    public-registration director block stays untouched. There is no ``school``
+    input field on purpose: the school is forced server-side from the calling
+    director (``create()`` reads it off ``context["request"].user``), and any
+    ``school`` key in the request body is ignored.
+    """
+
+    password = serializers.CharField(
+        write_only=True, min_length=8, style={"input_type": "password"}
+    )
+    role = serializers.ChoiceField(choices=User.Role.values)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "phone",
+            "password",
+            "role",
+        ]
+
+    def create(self, validated_data):
+        return User.objects.create_user(
+            **validated_data,
+            school=self.context["request"].user.school,
+        )
+
+
 class CaeTokenObtainPairSerializer(TokenObtainPairSerializer):
     """Standard JWT pair, with identity claims embedded in the token itself.
 
