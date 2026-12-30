@@ -1,3 +1,5 @@
+import logging
+
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import viewsets
@@ -7,8 +9,11 @@ from apps.accounts.permissions import IsDirectorOrAssistant
 from apps.accounts.scoping import is_staff, visible_student_ids
 from apps.students.models import Student
 
+from .emailing import is_live_now, send_announcement_email
 from .models import Announcement
 from .serializers import AnnouncementSerializer
+
+logger = logging.getLogger(__name__)
 
 
 def visible_announcements(user, qs=None):
@@ -70,7 +75,17 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
         return [IsAuthenticated()]
 
     def perform_create(self, serializer):
-        serializer.save(author=self.request.user)
+        saved = serializer.save(author=self.request.user)
+        # Email-on-create only when the post is already live (D29). Scheduled
+        # posts go out with... nothing yet — there is no send worker. Email
+        # failure must never fail the POST, so log and move on.
+        if is_live_now(saved):
+            try:
+                send_announcement_email(saved)
+            except Exception:
+                logger.exception(
+                    "Announcement %s created but email delivery failed", saved.pk
+                )
 
     def get_queryset(self):
         return visible_announcements(self.request.user, super().get_queryset())

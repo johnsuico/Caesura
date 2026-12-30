@@ -1,6 +1,8 @@
 """Announcements (SPEC.md section 5.7, Phase 1B Slice 5).
 
-In-app feed only for this slice (email deferred). Audience is a single
+In-app feed plus email-on-create (D29): when a post is created already
+live, its audience's students and guardians get an email; scheduled posts
+have no send worker yet. Audience is a single
 ``audience_type`` + optional ``audience_target`` pair, interpreted per
 request against the caller's resolved student(s) in ``views.py``: ``all``
 shows to everyone, ``grade`` matches ``Student.grade``, ``section`` matches

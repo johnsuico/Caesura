@@ -65,7 +65,12 @@ assistants see all.
 
 ## Announcements (Phase 1B Slice 5)
 
-In-app feed only (email deferred). `Announcement` has one
+In-app feed, plus an email notification when a post is created already
+live (D29): recipients are the audience-matched students in the post's
+school plus their linked `StudentGuardian` emails (deduped). Scheduled
+(`published_at` in the future) and already-expired posts send no email,
+there is no scheduled-send worker, and email delivery failures are logged
+server-side without affecting the API response. `Announcement` has one
 `audience_type` + optional `audience_target` pair: `all` (everyone), `grade`
 (target is a grade number, `9`–`12`), `section` (target is a
 `Student.section` value), or `ensemble` (target is a real `ensemble` FK).
@@ -78,7 +83,7 @@ pinned first, then newest. `author` is stamped from the request and
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
-| GET/POST | `/api/announcements/` | Read: any authenticated user (audience-filtered). Write: director/assistant | Filters: `school`, `audience_type`, `is_pinned`, `author`. Search: title, body. Invalid audience/target pairs, cross-school ensembles, and `expires_at` before `published_at` are rejected (400). |
+| GET/POST | `/api/announcements/` | Read: any authenticated user (audience-filtered). Write: director/assistant | Filters: `school`, `audience_type`, `is_pinned`, `author`. Search: title, body. Invalid audience/target pairs, cross-school ensembles, and `expires_at` before `published_at` are rejected (400). A live POST also emails the audience (students + guardians); no new endpoints. |
 
 The demo seed includes 6 announcements — pinned all-students and
 ensemble posts, grade 12 and Brass section posts, a live
